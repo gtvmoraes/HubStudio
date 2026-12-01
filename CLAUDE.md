@@ -84,7 +84,7 @@ Já falam com a API real:
   sair da equipe e leitura/edição da matriz de permissões. Também concentra as constantes de autorização:
   `ROLES`, `ROLE_ORDER`, `ROLE_RANK`, `canGrantRole`, `PERMISSIONS`, `PERMISSION_MATRIX`, `PLAN_LIMITS`,
   `TEAM_COLORS`, `TEAM_TYPES`.
-- `analytics.js` e `posts.js` — híbridos: já batem na API, mas mantêm alguns mocks (ex.: sugestões de IA).
+- `analytics.js` e `posts.js` — já batem na API. As dicas do Composer (formato que mais alcança, melhores horários) vêm de `/analytics/content-reach` e `/analytics/best-times`; o que não tem dado real fica escondido e marcado "AGUARDANDO BACKEND" no código.
   `posts.js` tem o fluxo de aprovação real: `createDraft`, `updateDraft`, `submitPost`, `approvePost`,
   `rejectPost`, `cancelPost`, `uploadMedia`. `getAllPosts` normaliza o bloco `approval` do backend em
   `author`, `submittedAt`, `rejectionReason`, `reviewedByName` (ver `normalizePost`).

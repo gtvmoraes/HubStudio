@@ -4,8 +4,9 @@ import './CaptionIdeaModal.css'
 
 const MAX_REGENS = 3
 
-export default function CaptionIdeaModal({ networkLabel, onGenerate, onSelect, onClose }) {
-  const [idea, setIdea] = useState('')
+// `initialIdea`: tema já preenchido (ex.: o post que mais engajou, vindo do dashboard)
+export default function CaptionIdeaModal({ networkLabel, initialIdea = '', onGenerate, onSelect, onClose }) {
+  const [idea, setIdea] = useState(initialIdea.slice(0, 500))
   const [phase, setPhase] = useState('input') // 'input' | 'select'
   const [captions, setCaptions] = useState([])
   const [cta, setCta] = useState('')

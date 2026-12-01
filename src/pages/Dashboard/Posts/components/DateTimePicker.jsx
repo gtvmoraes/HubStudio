@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
-  LuCalendarClock, LuChevronLeft, LuChevronRight,
+  LuCalendarClock, LuChevronLeft, LuChevronRight, LuChevronDown,
   LuClock, LuX, LuSparkles,
 } from 'react-icons/lu'
 
@@ -40,11 +40,13 @@ function formatDisplay(d) {
 export default function DateTimePicker({
   value, onChange, placeholder = 'Selecionar data e hora',
   openUpward = false,   // se true, popover abre pra cima (útil quando o picker está no fim da página)
-  getBestTimes,         // (dateObj, now) => [{ label, h, m, reason }] — sugestões de IA (opcional)
+  getBestTimes,         // (dateObj, now) => [{ label, h, m, reason }] — horários reais de /analytics/best-times (opcional)
 }) {
   const wrapRef = useRef(null)
   const [open, setOpen] = useState(false)
-  const [showYears, setShowYears] = useState(false)
+  // 'days' = calendário; 'months' = escolher o mês; 'years' = anos daquele mês
+  const [mode, setMode] = useState('days')
+  const [pickedMonth, setPickedMonth] = useState(null)
   const selected = useMemo(() => parseLocal(value), [value])
 
   // View do calendário (mês/ano que estão sendo mostrados)
@@ -82,7 +84,7 @@ export default function DateTimePicker({
     }
   }, [open])
 
-  // Grid do calendário (sempre 42 células — 6 semanas)
+  // Grid do calendário — só as semanas que o mês usa (completa a última semana)
   const cells = useMemo(() => {
     const firstDay = new Date(view.year, view.month, 1).getDay()
     const daysInMonth = new Date(view.year, view.month + 1, 0).getDate()
@@ -90,7 +92,7 @@ export default function DateTimePicker({
       ...Array(firstDay).fill(null),
       ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
     ]
-    return [...base, ...Array(Math.max(0, 42 - base.length)).fill(null)]
+    return [...base, ...Array((7 - (base.length % 7)) % 7).fill(null)]
   }, [view])
 
   const isToday = (day) =>
@@ -120,7 +122,14 @@ export default function DateTimePicker({
     const m = v.month + 1
     return m > 11 ? { year: v.year + 1, month: 0 } : { ...v, month: m }
   })
-  const goToday = () => setView({ year: today.getFullYear(), month: today.getMonth() })
+  const goToday = () => { setView({ year: today.getFullYear(), month: today.getMonth() }); setMode('days') }
+
+  // Anos em que o mês ainda não acabou: se ele já passou este ano, começa no próximo
+  const YEAR_OPTIONS = 6
+  const yearsFor = (month) => {
+    const first = today.getFullYear() + (month < today.getMonth() ? 1 : 0)
+    return Array.from({ length: YEAR_OPTIONS }, (_, i) => first + i)
+  }
 
   // Aplica a seleção (chamada quando o usuário escolhe um dia ou usa preset)
   const applyDate = (day, h = hour, m = minute) => {
@@ -161,7 +170,7 @@ export default function DateTimePicker({
       <button
         type="button"
         className={`dtpicker__trigger${selected ? ' dtpicker__trigger--filled' : ''}`}
-        onClick={() => setOpen(o => !o)}
+        onClick={() => { setOpen(o => !o); setMode('days') }}
       >
         <LuCalendarClock size={16} />
         <span>{selected ? formatDisplay(selected) : placeholder}</span>
@@ -181,62 +190,79 @@ export default function DateTimePicker({
 
       {open && (
         <div className={`dtpicker__popover${openUpward ? ' dtpicker__popover--up' : ''}`}>
-          {/* Cabeçalho com navegação de mês */}
+          {/* Cabeçalho: no calendário navega mês a mês; nas escolhas, a seta volta */}
           <div className="dtpicker__head">
-            <button type="button" onClick={goPrev} aria-label="Mês anterior">
-              <LuChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              className="dtpicker__head-title"
-              onClick={() => setShowYears(s => !s)}
-            >
-              {MONTHS[view.month]} <span className="dtpicker__head-year">{view.year} ▾</span>
-            </button>
-            <button type="button" onClick={goNext} aria-label="Próximo mês">
-              <LuChevronRight size={16} />
-            </button>
+            {mode === 'days' ? (
+              <button type="button" onClick={goPrev} aria-label="Mês anterior">
+                <LuChevronLeft size={16} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMode(mode === 'years' ? 'months' : 'days')}
+                aria-label="Voltar"
+              >
+                <LuChevronLeft size={16} />
+              </button>
+            )}
+            {mode === 'days' ? (
+              <button
+                type="button"
+                className="dtpicker__head-title"
+                onClick={() => setMode('months')}
+                aria-label="Escolher mês e ano"
+              >
+                {MONTHS[view.month]} {view.year}
+                <LuChevronDown size={14} />
+              </button>
+            ) : (
+              <span className="dtpicker__head-label">
+                {mode === 'months' ? 'Escolha o mês' : `${MONTHS[pickedMonth]} · escolha o ano`}
+              </span>
+            )}
+            {mode === 'days' ? (
+              <button type="button" onClick={goNext} aria-label="Próximo mês">
+                <LuChevronRight size={16} />
+              </button>
+            ) : (
+              <span className="dtpicker__head-spacer" aria-hidden="true" />
+            )}
           </div>
 
-          {/* Year picker (overlay sobre o calendário) */}
-          {showYears && (
-            <div className="dtpicker__years">
-              <div className="dtpicker__years-nav">
+          {/* Passo 1 — todos os meses do ano */}
+          {mode === 'months' && (
+            <div className="dtpicker__months">
+              {MONTHS.map((name, m) => (
                 <button
+                  key={name}
                   type="button"
-                  onClick={() => setView(v => ({ ...v, year: v.year - 12 }))}
-                  aria-label="12 anos antes"
+                  className={`dtpicker__month${m === view.month ? ' dtpicker__month--active' : ''}`}
+                  onClick={() => { setPickedMonth(m); setMode('years') }}
                 >
-                  <LuChevronLeft size={14} />
+                  {name.slice(0, 3)}
                 </button>
-                <span>
-                  {view.year - 6} – {view.year + 5}
-                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Passo 2 — só os anos em que esse mês ainda não passou */}
+          {mode === 'years' && (
+            <div className="dtpicker__years-grid">
+              {yearsFor(pickedMonth).map(y => (
                 <button
+                  key={y}
                   type="button"
-                  onClick={() => setView(v => ({ ...v, year: v.year + 12 }))}
-                  aria-label="12 anos depois"
+                  className={`dtpicker__year${y === view.year && pickedMonth === view.month ? ' dtpicker__year--active' : ''}`}
+                  onClick={() => { setView({ year: y, month: pickedMonth }); setMode('days') }}
                 >
-                  <LuChevronRight size={14} />
+                  {y}
                 </button>
-              </div>
-              <div className="dtpicker__years-grid">
-                {Array.from({ length: 12 }, (_, i) => view.year - 6 + i).map(y => (
-                  <button
-                    key={y}
-                    type="button"
-                    className={`dtpicker__year${y === view.year ? ' dtpicker__year--active' : ''}`}
-                    onClick={() => { setView(v => ({ ...v, year: y })); setShowYears(false) }}
-                  >
-                    {y}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
           )}
 
           {/* Weekdays */}
-          {!showYears && (
+          {mode === 'days' && (
             <>
               <div className="dtpicker__weekdays">
                 {WEEKDAYS.map((d, i) => <span key={i}>{d}</span>)}
@@ -269,29 +295,31 @@ export default function DateTimePicker({
 
           {/* Time picker */}
           <div className="dtpicker__time">
-            <span className="dtpicker__time-label">
-              <LuClock size={14} /> Horário
-            </span>
-            <div className="dtpicker__time-inputs">
-              <input
-                type="number"
-                min="0" max="23"
-                value={pad(hour)}
-                onChange={e => {
-                  const h = Math.max(0, Math.min(23, parseInt(e.target.value || 0, 10)))
-                  handleTimeChange(h, minute)
-                }}
-              />
-              <span>:</span>
-              <input
-                type="number"
-                min="0" max="59"
-                value={pad(minute)}
-                onChange={e => {
-                  const m = Math.max(0, Math.min(59, parseInt(e.target.value || 0, 10)))
-                  handleTimeChange(hour, m)
-                }}
-              />
+            <div className="dtpicker__time-row">
+              <span className="dtpicker__time-label">
+                <LuClock size={14} /> Horário
+              </span>
+              <div className="dtpicker__time-inputs">
+                <input
+                  type="number"
+                  min="0" max="23"
+                  value={pad(hour)}
+                  onChange={e => {
+                    const h = Math.max(0, Math.min(23, parseInt(e.target.value || 0, 10)))
+                    handleTimeChange(h, minute)
+                  }}
+                />
+                <span>:</span>
+                <input
+                  type="number"
+                  min="0" max="59"
+                  value={pad(minute)}
+                  onChange={e => {
+                    const m = Math.max(0, Math.min(59, parseInt(e.target.value || 0, 10)))
+                    handleTimeChange(hour, m)
+                  }}
+                />
+              </div>
             </div>
 
             {/* Atalhos rápidos */}
@@ -312,7 +340,7 @@ export default function DateTimePicker({
             {getBestTimes && aiSlots.length > 0 && (
               <div className="dtpicker__ai">
                 <span className="dtpicker__ai-label">
-                  <LuSparkles size={13} />
+                  <LuSparkles size={14} />
                   Melhores horários {aiSameDay ? 'pra hoje' : 'pra este dia'}
                 </span>
                 <div className="dtpicker__ai-slots">

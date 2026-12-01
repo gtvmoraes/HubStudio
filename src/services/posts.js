@@ -1,4 +1,3 @@
-import { LuMessageSquare, LuChartBar, LuHash } from 'react-icons/lu'
 import { authFetch } from './api'
 
 export const getSocialAccounts = async (companyId) => {
@@ -112,17 +111,6 @@ export const getCalendarMarkers = async (companyId = null) => {
   })
   return map
 }
-
-// MOCK — aguardando backend.
-// O Composer já usa IA real (POST /ai/generate-caption e /ai/suggest-hashtags);
-// falta o equivalente para o card de sugestões do dashboard.
-// Os textos são fixos, mas as AÇÕES são reais: cada item abre o compositor já
-// com a ferramenta de IA correspondente (`ai`), que chama /ai/* no backend.
-export const getAiSuggestions = () => Promise.resolve([
-  { id: 1, ai: 'caption',  icon: LuMessageSquare, label: 'Ideia de post', text: 'Sem ideia do que postar? Descreva o tema e a IA escreve pra você.', action: 'Gerar' },
-  { id: 2, ai: 'caption',  icon: LuChartBar,      label: 'Engajamento',   text: 'Gere uma legenda envolvente, no formato ideal de cada rede.',      action: 'Gerar' },
-  { id: 3, ai: 'hashtags', icon: LuHash,          label: 'Hashtags',      text: 'Descubra as hashtags certas pro seu conteúdo.',                    action: 'Sugerir' },
-])
 
 
 export const getUpcomingPosts = async (companyId = null) => {
@@ -320,17 +308,6 @@ export const NETWORK_META = {
     maxChars: 3000,
     needsTitle: false,
   },
-  twitter: {
-    label: 'X (Twitter)',
-    color: '#000000',
-    darkColor: '#F5F5F7',   // preto não aparece no modo escuro
-    types: [
-      { id: 'tweet',  label: 'Tweet',  orientation: 'square' },
-      { id: 'thread', label: 'Thread', orientation: 'square' },
-    ],
-    maxChars: 280,
-    needsTitle: false,
-  },
 }
 
 /**
@@ -363,10 +340,6 @@ export const PLATFORM_IMAGE_TYPES = {
     article: ['image/jpeg', 'image/png', 'image/gif'],
     video:   null,
   },
-  twitter: {
-    tweet:  ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-    thread: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-  },
 }
 
 // Helper — cor da rede ajustada ao tema (preto vira claro no modo escuro)
@@ -377,63 +350,106 @@ export const networkColor = (id, theme) => {
 }
 
 // ════════════════════════════════════════════════════════════════
-// MOCK — aguardando backend.
-// - getContentTypeInsight: números de uplift por formato são fixos/fabricados.
-// - getBestTimeSlots: heurística local (dia útil vs fim de semana), não usa
-//   histórico real; o dashboard já tem /analytics/best-times de verdade.
-// Geração de legenda e hashtags já são reais (POST /ai/* direto no Composer).
+// Dicas do Composer — montadas só com dado real de /analytics/*.
+// Sem dado suficiente, a função devolve vazio e a dica não aparece:
+// nada de número fixo ou estimado aqui.
 // ════════════════════════════════════════════════════════════════
 const pad2 = (n) => String(n).padStart(2, '0')
+const normalize = (s) => String(s ?? '').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+
+// Nomes que o backend pode mandar no `type` de /analytics/content-reach → id do
+// formato no NETWORK_META. O campo chega como rótulo de exibição, então aceita
+// singular/plural e os enums do Instagram (CAROUSEL_ALBUM, IMAGE...).
+const TYPE_ALIASES = {
+  instagram: {
+    reel: 'reel', reels: 'reel', video: 'reel', videos: 'reel',
+    feed: 'feed', post: 'feed', posts: 'feed', image: 'feed', imagem: 'feed', imagens: 'feed', foto: 'feed', fotos: 'feed',
+    story: 'story', stories: 'story',
+    carousel: 'carousel', carousel_album: 'carousel', carrossel: 'carousel', carrosseis: 'carousel',
+  },
+}
+
+const matchTypeId = (networkId, label) => {
+  const key = normalize(label).replace(/\s+/g, '_')
+  const meta = NETWORK_META[networkId]
+  const direct = meta?.types.find(t => normalize(t.id) === key || normalize(t.label) === key)
+  return direct?.id ?? TYPE_ALIASES[networkId]?.[key] ?? null
+}
 
 /**
- * Card 2 — insight de qual formato mais engaja em cada rede.
- * `type` aponta o id do formato recomendado (casa com NETWORK_META[id].types).
+ * Card 2 — formato que mais trouxe alcance em cada rede, a partir de
+ * GET /analytics/content-reach (linhas { network, type, reach, value% }).
+ * Só entra rede com 2+ formatos medidos: com um só, "100% do alcance" não
+ * diz qual formato funciona melhor.
+ *
+ * AGUARDANDO BACKEND: hoje só o Instagram tem contentType rastreado, então as
+ * outras redes ficam sem dica. Para voltar a comparar formatos ("Reels rendem
+ * +X% vs. posts"), o backend precisa expor a média de engajamento por post de
+ * cada formato — a fatia do alcance total não serve pra isso.
  */
-const CONTENT_TYPE_INSIGHTS = {
-  instagram: { type: 'reel',   label: 'Reels',   vs: 'posts no feed', uplift: 132 },
-  tiktok:    { type: 'video',  label: 'Vídeos',  vs: 'fotos',         uplift: 95  },
-  youtube:   { type: 'shorts', label: 'Shorts',  vs: 'vídeos longos', uplift: 78  },
-  facebook:  { type: 'reel',   label: 'Reels',   vs: 'posts',         uplift: 64  },
-  linkedin:  { type: 'post',   label: 'Posts',   vs: 'artigos',       uplift: 41  },
-  twitter:   { type: 'thread', label: 'Threads', vs: 'tweets soltos', uplift: 58  },
+export const buildContentTypeInsights = (rows) => {
+  const byNetwork = {}
+  for (const r of Array.isArray(rows) ? rows : []) {
+    const reach = Number(r?.reach) || 0
+    if (!r?.network || !r?.type || reach <= 0) continue
+    ;(byNetwork[r.network] ||= []).push({ ...r, reach })
+  }
+
+  const insights = {}
+  for (const [networkId, list] of Object.entries(byNetwork)) {
+    if (list.length < 2) continue
+    const total = list.reduce((sum, r) => sum + r.reach, 0)
+    const top = list.reduce((best, r) => (r.reach > best.reach ? r : best))
+    insights[networkId] = {
+      type: matchTypeId(networkId, top.type),
+      label: top.type,
+      share: Math.round((top.reach / total) * 100),
+    }
+  }
+  return insights
 }
-export const getContentTypeInsight = (networkId) => CONTENT_TYPE_INSIGHTS[networkId] || null
+
+const WEEKDAYS = { dom: 0, seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6 }
 
 /**
- * Card 4 — melhores horários para postar NA DATA escolhida.
- * Filtra horários que já passaram quando a data é hoje (não recomenda 14h
- * se já são 15h) e ordena por engajamento estimado. Síncrono de propósito
- * (o picker chama durante o render).
+ * Card 4 — melhores horários pra data escolhida, a partir do ranking real de
+ * GET /analytics/best-times (linhas { day, short: 'Sex', hour: '18h–21h',
+ * engagement }). Devolve a função que o DateTimePicker chama durante o render:
+ * (dateObj, now) => slots do mesmo dia da semana, sem horários que já passaram.
+ * Sem ranking (conta sem posts com métrica), não sugere nada.
  */
-const slotReason = (h) => {
-  if (h < 9)  return 'começo do dia'
-  if (h < 12) return 'manhã'
-  if (h < 14) return 'hora do almoço'
-  if (h < 18) return 'tarde'
-  if (h < 21) return 'pico da noite'
-  return 'fim da noite'
-}
-export const getBestTimeSlots = (dateObj, now = new Date()) => {
-  const date = dateObj || now
-  const weekend = date.getDay() === 0 || date.getDay() === 6
-
-  const catalog = weekend
-    ? [ { h: 10, m: 0, score: 88 }, { h: 12, m: 0, score: 80 }, { h: 16, m: 0, score: 85 }, { h: 20, m: 0, score: 93 }, { h: 21, m: 30, score: 87 } ]
-    : [ { h: 8,  m: 0, score: 82 }, { h: 12, m: 30, score: 86 }, { h: 18, m: 0, score: 90 }, { h: 19, m: 0, score: 95 }, { h: 21, m: 0, score: 84 } ]
-
-  const sameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate()
-  const nowMin = now.getHours() * 60 + now.getMinutes()
-
-  return catalog
-    .filter(s => !sameDay || s.h * 60 + s.m > nowMin + 15) // 15 min de folga
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .map(s => ({
-      h: s.h, m: s.m, score: s.score,
-      label: `${pad2(s.h)}:${pad2(s.m)}`,
-      reason: slotReason(s.h),
+export const buildBestTimeSlots = (recommendations) => {
+  const ranked = (Array.isArray(recommendations) ? recommendations : [])
+    .map(r => ({
+      weekday: WEEKDAYS[normalize(r?.short || r?.day).slice(0, 3)],
+      h: parseInt(String(r?.hour ?? '').match(/\d{1,2}/)?.[0] ?? '', 10),
+      engagement: Number(r?.engagement),
+      range: r?.hour,
     }))
+    .filter(r => r.weekday !== undefined && r.h >= 0 && r.h <= 23)
+    // Maior engajamento primeiro; sem número, mantém a ordem do backend no fim
+    .sort((a, b) => (Number.isFinite(b.engagement) ? b.engagement : -Infinity)
+                  - (Number.isFinite(a.engagement) ? a.engagement : -Infinity) || 0)
+
+  return (dateObj, now = new Date()) => {
+    const date = dateObj || now
+    const sameDay =
+      date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth() &&
+      date.getDate() === now.getDate()
+    const nowMin = now.getHours() * 60 + now.getMinutes()
+
+    const seen = new Set()
+    return ranked
+      .filter(r => r.weekday === date.getDay())
+      .filter(r => !sameDay || r.h * 60 > nowMin + 15) // 15 min de folga
+      .filter(r => !seen.has(r.h) && seen.add(r.h))
+      .slice(0, 3)
+      .map(r => ({
+        h: r.h, m: 0,
+        label: `${pad2(r.h)}:00`,
+        reason: Number.isFinite(r.engagement) ? `+${r.engagement}% engaj.` : r.range,
+      }))
+  }
 }

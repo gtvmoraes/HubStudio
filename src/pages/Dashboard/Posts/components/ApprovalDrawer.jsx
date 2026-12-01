@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LuX, LuCheck, LuMessageSquare, LuCalendarClock,
   LuArrowLeft, LuZap,
 } from 'react-icons/lu'
-import { approvePost, rejectPost, getBestTimeSlots, mediaFromUrls } from '../../../../services/posts'
+import { approvePost, rejectPost, buildBestTimeSlots, mediaFromUrls } from '../../../../services/posts'
+import { getBestTimes } from '../../../../services/analytics'
+import { useTeam } from '../../../../contexts/TeamContext'
 import StatusBadge from './StatusBadge'
 import NetworkPills from './NetworkPills'
 import PhonePreview from './PhonePreview'
@@ -25,6 +27,18 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
   const [newDate, setNewDate] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const { activeContext } = useTeam()
+  const companyId = activeContext.personal ? null : activeContext.id
+
+  // Melhores horários reais (últimos 30 dias). Sem dado, o seletor não sugere nada.
+  const [bestTimeRows, setBestTimeRows] = useState([])
+  useEffect(() => {
+    if (!isOpen) return
+    let alive = true
+    getBestTimes('30d', 'all', companyId).then(rows => { if (alive) setBestTimeRows(rows) })
+    return () => { alive = false }
+  }, [isOpen, companyId])
+  const bestTimeSlots = useMemo(() => buildBestTimeSlots(bestTimeRows), [bestTimeRows])
 
   useEffect(() => {
     setReason('')
@@ -190,7 +204,7 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
                   onChange={setNewDate}
                   placeholder={datePassed ? 'Escolha quando publicar' : 'Manter a data do autor'}
                   openUpward
-                  getBestTimes={getBestTimeSlots}
+                  getBestTimes={bestTimeSlots}
                 />
               </div>
 

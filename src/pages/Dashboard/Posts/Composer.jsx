@@ -1,17 +1,17 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  LuArrowLeft, LuSave, LuSend, LuCalendarClock, LuImage,
+  LuArrowLeft, LuSave, LuSend, LuCalendarClock, LuImage, LuRepeat,
   LuSparkles, LuWandSparkles, LuHash, LuLoaderCircle,
 } from 'react-icons/lu'
 import { FaInstagram, FaTiktok, FaYoutube, FaFacebook, FaLinkedin } from 'react-icons/fa'
-import { FaXTwitter } from 'react-icons/fa6'
 import {
   getPostById, NETWORK_META, networkColor,
-  getContentTypeInsight, getBestTimeSlots,
+  buildContentTypeInsights, buildBestTimeSlots,
   getSocialAccounts, PLATFORM_IMAGE_TYPES,
   createDraft, updateDraft, submitPost, uploadMedia,
 } from '../../../services/posts'
+import { getContentReach, getBestTimes } from '../../../services/analytics'
 import { API_BASE, authFetch } from '../../../services/api'
 import { showToast } from '../../../components/Toast'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -20,21 +20,11 @@ import { useTeam } from '../../../contexts/TeamContext'
 import PhonePreview from './components/PhonePreview'
 import MediaUploader, { MAX_VIDEO_BYTES } from './components/MediaUploader'
 import DateTimePicker from './components/DateTimePicker'
+import RecurrenceSelect from './components/RecurrenceSelect'
+import SubmitOverlay from './components/SubmitOverlay'
 import CaptionIdeaModal from './components/CaptionIdeaModal'
+import HashtagIdeaModal from './components/HashtagIdeaModal'
 import './Composer.css'
-
-// Rótulos seguem a data escolhida: semanal repete no mesmo dia da semana, mensal no mesmo dia do mês.
-const recurrenceOptions = (scheduledFor) => {
-  const d = new Date(scheduledFor)
-  const valid = !Number.isNaN(d.getTime())
-  const weekday = valid ? d.toLocaleDateString('pt-BR', { weekday: 'long' }) : ''
-  return [
-    { value: '', label: 'Não repetir' },
-    { value: 'DAILY', label: 'Todo dia' },
-    { value: 'WEEKLY', label: valid ? `Toda semana (${weekday})` : 'Toda semana' },
-    { value: 'MONTHLY', label: valid ? `Todo mês (dia ${d.getDate()})` : 'Todo mês' },
-  ]
-}
 
 const NETWORK_ICONS = {
   instagram: FaInstagram,
@@ -42,10 +32,9 @@ const NETWORK_ICONS = {
   youtube:   FaYoutube,
   facebook:  FaFacebook,
   linkedin:  FaLinkedin,
-  twitter:   FaXTwitter,
 }
 
-const NETWORK_IDS = ['instagram', 'tiktok', 'youtube', 'facebook', 'linkedin', 'twitter']
+const NETWORK_IDS = ['instagram', 'tiktok', 'youtube', 'facebook', 'linkedin']
 
 // Rótulos exibidos pra cada privacy_level que o TikTok pode retornar no
 // creator_info. Algumas contas (ex: menores de idade) não recebem todas —
@@ -97,6 +86,19 @@ export default function Composer() {
   const { theme } = useTheme()
   const { activeContext, can } = useTeam()
   const companyId = activeContext.personal ? null : activeContext.id
+
+  // Dicas reais dos últimos 30 dias da conta ativa. Sem dado, ficam vazias e
+  // a tela simplesmente não mostra a dica.
+  const [typeInsights, setTypeInsights] = useState({})
+  const [bestTimeRows, setBestTimeRows] = useState([])
+  useEffect(() => {
+    let alive = true
+    getContentReach('30d', 'all', companyId).then(rows => { if (alive) setTypeInsights(buildContentTypeInsights(rows)) })
+    getBestTimes('30d', 'all', companyId).then(rows => { if (alive) setBestTimeRows(rows) })
+    return () => { alive = false }
+  }, [companyId])
+  const bestTimeSlots = useMemo(() => buildBestTimeSlots(bestTimeRows), [bestTimeRows])
+
   const canCreatePost = can('createPost')
   // Sem essa permissão (ex: Editor), tudo que a pessoa agenda vai pra aprovação.
   const canScheduleDirectly = can('scheduleDirectly')
@@ -105,8 +107,10 @@ export default function Composer() {
   const isEditing = Boolean(id)
 
   const initialDate = searchParams.get('date') || ''
-  // Intenção vinda do dashboard (card "Sugestões da IA"): 'caption' | 'hashtags'
+  // Intenção vinda do dashboard (card "Atalhos da IA"): 'caption' | 'hashtags'
   const aiIntent = searchParams.get('ai') || ''
+  // Tema pré-preenchido da legenda ("Repetir o que funcionou" no dashboard)
+  const aiIdea = searchParams.get('idea') || ''
 
   const [form, setForm] = useState({
     networks: [],
@@ -127,8 +131,28 @@ export default function Composer() {
   const [feedback, setFeedback] = useState('')
   const [aiBusy, setAiBusy] = useState(null)          // 'caption' | 'hashtags' | null
   const [captionModalOpen, setCaptionModalOpen] = useState(false)
+  const [captionSeed, setCaptionSeed] = useState(aiIdea)   // usado só na 1ª abertura
+  const [hashtagModalOpen, setHashtagModalOpen] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [imageDims, setImageDims] = useState({}) // { [mediaId]: { width, height } }
+
+  // Tela de envio (SubmitOverlay): aberta do clique em Publicar/Agendar até o
+  // usuário sair dela. O resultado de sucesso é gravado pelos fluxos; qualquer
+  // outro fim do envio (loading volta a false sem sucesso) vira tela de erro.
+  const [submitting, setSubmitting] = useState(false)
+  const [submitResult, setSubmitResult] = useState(null)   // { title, message }
+  const [submitError, setSubmitError] = useState('')
+  useEffect(() => {
+    if (submitting && !loading && !submitResult) {
+      setSubmitError(feedback || 'Não foi possível concluir o envio. Tente de novo.')
+    }
+  }, [submitting, loading]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Sucesso: leva pra lista de posts sozinho depois de um tempo
+  useEffect(() => {
+    if (!submitResult || loading) return
+    const t = setTimeout(() => navigate('/dashboard/posts'), 3000)
+    return () => clearTimeout(t)
+  }, [submitResult, loading, navigate])
 
   // Opções de privacidade do TikTok (público/amigos/seguidores/privado) — vêm
   // da própria conta conectada (creator_info), nunca são fixas no front: uma
@@ -565,26 +589,30 @@ const xhrUpload = (endpoint, formData, onProgress) =>
     return editingPost ? updateDraft(editingPost.id, draft) : createDraft(draft, companyId)
   }
 
-  // Toast de sucesso dos fluxos de agendamento: quem não agenda direto teve o
-  // post enviado pra aprovação pelo backend, não agendado.
-  const notifyScheduled = (immediate) => {
-    showToast(canScheduleDirectly
-      ? {
-          type: 'success',
-          title: 'Post enviado com sucesso',
-          message: immediate ? 'Publicando agora…' : `Agendado para ${new Date(form.scheduledFor).toLocaleString('pt-BR')}`,
-        }
-      : {
-          type: 'success',
-          title: 'Enviado para aprovação',
-          message: 'Um revisor da equipe precisa aprovar antes da publicação.',
-        })
+  // Mensagem de sucesso da tela de envio: quem não agenda direto teve o post
+  // enviado pra aprovação pelo backend, não agendado.
+  const scheduledLabel = () => new Date(form.scheduledFor).toLocaleString('pt-BR', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  })
+  const RECURRENCE_TEXT = { DAILY: 'todo dia', WEEKLY: 'toda semana', MONTHLY: 'todo mês' }
+  const notifyScheduled = (immediate, pending = !canScheduleDirectly) => {
+    const repeat = !immediate && form.recurrence ? ` e vai se repetir ${RECURRENCE_TEXT[form.recurrence]}` : ''
+    setSubmitResult(pending
+      ? { title: 'Enviado para aprovação', message: 'Um revisor da equipe precisa aprovar antes da publicação.' }
+      : immediate
+        ? { title: 'Post enviado!', message: 'Ele já está sendo publicado nas redes selecionadas.' }
+        : { title: 'Post agendado!', message: `Vai ser publicado em ${scheduledLabel()}${repeat}.` })
   }
 
   const handleSave = async (status) => {
     setLoading(true)
     setFeedback('')
     setUploadProgress(0)
+    if (status !== 'draft') {
+      setSubmitResult(null)
+      setSubmitError('')
+      setSubmitting(true)
+    }
 
     const token = localStorage.getItem('hs-token')
 
@@ -613,11 +641,9 @@ const xhrUpload = (endpoint, formData, onProgress) =>
     if (isEditing) {
       try {
         const saved = await saveDraft()
+        setFeedback('Enviando…')
         const sent = await submitPost(saved.id, toIso(form.scheduledFor))
-        showToast(sent.status === 'pending'
-          ? { type: 'success', title: 'Enviado para aprovação', message: 'Um revisor da equipe precisa aprovar antes da publicação.' }
-          : { type: 'success', title: 'Post agendado', message: `Agendado para ${new Date(form.scheduledFor).toLocaleString('pt-BR')}` })
-        setTimeout(() => navigate('/dashboard/posts'), 700)
+        notifyScheduled(false, sent.status === 'pending')
       } catch (err) {
         setFeedback(`Erro ao enviar: ${err.message}`)
       }
@@ -701,7 +727,6 @@ const xhrUpload = (endpoint, formData, onProgress) =>
 
           // Se também há vídeo para YouTube, continua; senão, sai
           if (videoNetworks.length === 0) {
-            setTimeout(() => navigate('/dashboard/posts'), 700)
             setLoading(false)
             return
           }
@@ -725,6 +750,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       }
 
       if (videoNetworks.length > 0 && videoFile) {
+        setSubmitResult(null) // um fluxo anterior pode ter dado certo; o resultado final é o deste
         // Mesmo teto do backend; acima disso o upload era cortado no meio e
         // aparecia só "erro de rede".
         if (videoFile.size > MAX_VIDEO_BYTES) {
@@ -773,7 +799,6 @@ const xhrUpload = (endpoint, formData, onProgress) =>
 
           // Se também há redes por URL (ex: Instagram Feed junto de TikTok Vídeo), continua; senão, sai
           if (urlNetworks.length === 0) {
-            setTimeout(() => navigate('/dashboard/posts'), 700)
             setLoading(false)
             return
           }
@@ -791,6 +816,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       // Post à parte (mediaUrl com URLs separadas por vírgula); o Facebook não
       // entende isso e recebe só a primeira imagem.
       if (urlNetworks.length > 0) {
+        setSubmitResult(null) // um fluxo anterior pode ter dado certo; o resultado final é o deste
         try {
           const accounts = await getSocialAccounts(companyId)
           const immediate = !form.scheduledFor
@@ -886,7 +912,6 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           }
 
           notifyScheduled(immediate)
-          setTimeout(() => navigate('/dashboard/posts'), 700)
           setLoading(false)
           return
         } catch (err) {
@@ -897,7 +922,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       }
     }
 
-    // Nenhum dos fluxos acima se aplicou (ex: só X/Twitter, ainda sem integração).
+    // Nenhum dos fluxos acima se aplicou.
     setLoading(false)
     setFeedback('Nada foi enviado: nenhuma das redes selecionadas tem publicação disponível ainda.')
   }
@@ -955,32 +980,52 @@ const xhrUpload = (endpoint, formData, onProgress) =>
   }
 
   // IA — sugere hashtags via Groq e anexa ao final da legenda
+  // Pede hashtags à IA a partir de um texto (legenda escrita ou tema digitado)
+  const requestHashtags = async (content, title = '') => {
+    const token = localStorage.getItem('hs-token')
+    const res = await fetch(`${API_BASE}/ai/suggest-hashtags`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ networkId: activeNetwork, content, title }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.message || `Erro ${res.status}`)
+    }
+    const { hashtags } = await res.json()
+    return Array.isArray(hashtags) ? hashtags : []
+  }
+
+  const appendHashtags = (tags) => {
+    const existing = (activeContent?.content || '').trimEnd()
+    const block = (existing ? existing + '\n\n' : '') + tags.join(' ')
+    updateNetworkField(activeNetwork, 'content', block.slice(0, activeMeta?.maxChars || 5000))
+  }
+
+  // Janela de tema (sem legenda ainda): a IA sugere e a pessoa escolhe quais entram
+  const handleHashtagsGenerate = async (topic) => {
+    setAiBusy('hashtags')
+    try { return await requestHashtags(topic) } finally { setAiBusy(null) }
+  }
+  const handleHashtagsSelect = (tags) => {
+    appendHashtags(tags)
+    setHashtagModalOpen(false)
+    setFeedback('Hashtags adicionadas!')
+    setTimeout(() => setFeedback(''), 2000)
+  }
+
   const handleSuggestHashtags = async () => {
     if (!activeNetwork || aiBusy) return
+    // Sem legenda nem título não há do que tirar hashtags: pergunta o tema
+    if (!canHashtags) { setHashtagModalOpen(true); return }
     setAiBusy('hashtags')
     setFeedback('')
     try {
-      const token = localStorage.getItem('hs-token')
-      const res = await fetch(`${API_BASE}/ai/suggest-hashtags`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          networkId: activeNetwork,
-          content: activeContent?.content || '',
-          title: activeContent?.title || '',
-        }),
-      })
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err.message || `Erro ${res.status}`)
-      }
-      const { hashtags } = await res.json()
-      const existing = (activeContent?.content || '').trimEnd()
-      const block = (existing ? existing + '\n\n' : '') + hashtags.join(' ')
-      updateNetworkField(activeNetwork, 'content', block.slice(0, activeMeta?.maxChars || 5000))
+      const hashtags = await requestHashtags(activeContent?.content || '', activeContent?.title || '')
+      appendHashtags(hashtags)
       setFeedback('Hashtags adicionadas!')
     } catch (err) {
       setFeedback(`Erro: ${err.message}`)
@@ -1019,8 +1064,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       if (aiIntent === 'caption') {
         setCaptionModalOpen(true)
       } else if (aiIntent === 'hashtags') {
-        setFeedback('Escreva ou gere sua legenda e toque em "Hashtags" pra IA sugerir as ideais.')
-        setTimeout(() => setFeedback(''), 6000)
+        setHashtagModalOpen(true)
       }
     })()
 
@@ -1124,7 +1168,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                   const meta = NETWORK_META[networkId]
                   const Icon = NETWORK_ICONS[networkId]
                   const selectedType = form.typesByNetwork[networkId]
-                  const insight = getContentTypeInsight(networkId)
+                  const insight = typeInsights[networkId]
                   return (
                     <div key={networkId} className="composer__type-group">
                       <span className="composer__type-group-label">
@@ -1141,7 +1185,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                               className={`composer__type-pill${selectedType === t.id ? ' composer__type-pill--active' : ''}${recommended ? ' composer__type-pill--rec' : ''}`}
                               style={selectedType === t.id ? { borderColor: networkColor(networkId, theme), color: networkColor(networkId, theme), background: `${networkColor(networkId, theme)}10` } : {}}
                               onClick={() => setTypeForNetwork(networkId, t.id)}
-                              title={recommended ? 'Formato que mais engaja neste perfil' : undefined}
+                              title={recommended ? 'Formato que mais trouxe alcance neste perfil nos últimos 30 dias' : undefined}
                             >
                               {recommended && <LuSparkles size={11} className="composer__type-rec-ic" />}
                               {t.label}
@@ -1158,8 +1202,8 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                         <p className="composer__type-insight">
                           <LuSparkles size={13} />
                           <span>
-                            <strong>{insight.label}</strong> renderam <strong>+{insight.uplift}%</strong> de
-                            engajamento vs. {insight.vs} no último mês.
+                            <strong>{insight.label}</strong> trouxeram <strong>{insight.share}%</strong> do
+                            seu alcance no {meta.label} nos últimos 30 dias.
                           </span>
                         </p>
                       )}
@@ -1289,10 +1333,10 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                       type="button"
                       className="composer__ai-btn"
                       onClick={handleSuggestHashtags}
-                      disabled={!canHashtags || aiBusy !== null}
+                      disabled={aiBusy !== null}
                       title={canHashtags
                         ? 'Sugerir hashtags com IA baseadas no seu conteúdo'
-                        : 'Escreva a legenda ou título primeiro'}
+                        : 'Diga o tema do post e a IA sugere as hashtags'}
                     >
                       {aiBusy === 'hashtags'
                         ? <LuLoaderCircle size={14} className="composer__ai-spin" />
@@ -1369,7 +1413,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                   onChange={(v) => setForm(f => ({ ...f, scheduledFor: v }))}
                   placeholder="Escolha quando publicar"
                   openUpward
-                  getBestTimes={getBestTimeSlots}
+                  getBestTimes={bestTimeSlots}
                 />
                 <span className="composer__hint">
                   {canScheduleDirectly && !isEditing
@@ -1379,16 +1423,16 @@ const xhrUpload = (endpoint, formData, onProgress) =>
               </div>
               {form.scheduledFor && (
                 <div className="composer__field">
-                  <label htmlFor="composer-recurrence">Repetir</label>
-                  <select
+                  <label htmlFor="composer-recurrence">
+                    <LuRepeat size={14} /> Repetir
+                  </label>
+                  <RecurrenceSelect
                     id="composer-recurrence"
                     value={form.recurrence}
-                    onChange={(e) => setForm(f => ({ ...f, recurrence: e.target.value }))}
-                  >
-                    {recurrenceOptions(form.scheduledFor).map(o => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => setForm(f => ({ ...f, recurrence: v }))}
+                    scheduledFor={form.scheduledFor}
+                    openUpward
+                  />
                   {form.recurrence && (
                     <span className="composer__hint">
                       Cada publicação agenda a próxima. Para parar, cancele o próximo agendamento em Posts.
@@ -1417,9 +1461,34 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       {captionModalOpen && activeNetwork && (
         <CaptionIdeaModal
           networkLabel={activeMeta?.label || activeNetwork}
+          initialIdea={captionSeed}
           onGenerate={handleCaptionGenerate}
-          onSelect={handleCaptionSelect}
-          onClose={() => { setCaptionModalOpen(false); setAiBusy(null) }}
+          onSelect={(caption, cta) => { setCaptionSeed(''); handleCaptionSelect(caption, cta) }}
+          onClose={() => { setCaptionSeed(''); setCaptionModalOpen(false); setAiBusy(null) }}
+        />
+      )}
+
+      {hashtagModalOpen && activeNetwork && (
+        <HashtagIdeaModal
+          networkLabel={activeMeta?.label || activeNetwork}
+          onGenerate={handleHashtagsGenerate}
+          onSelect={handleHashtagsSelect}
+          onClose={() => { setHashtagModalOpen(false); setAiBusy(null) }}
+        />
+      )}
+
+      {/* Tela de envio: carregando → concluído (ou erro) */}
+      {submitting && (
+        <SubmitOverlay
+          phase={loading ? 'sending' : submitResult ? 'success' : submitError ? 'error' : 'sending'}
+          title={loading
+            ? (!canScheduleDirectly ? 'Enviando para aprovação' : form.scheduledFor || isEditing ? 'Agendando seu post' : 'Publicando seu post')
+            : submitResult ? submitResult.title : 'Não deu pra enviar o post'}
+          message={loading ? null : submitResult ? submitResult.message : submitError}
+          step={feedback}
+          progress={uploadProgress}
+          onViewPosts={() => navigate('/dashboard/posts')}
+          onClose={() => setSubmitting(false)}
         />
       )}
 

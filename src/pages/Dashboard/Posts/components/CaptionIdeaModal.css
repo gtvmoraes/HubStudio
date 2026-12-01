@@ -11,8 +11,8 @@
 }
 
 .caption-modal {
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border, #e5e7eb);
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
   border-radius: 16px;
   padding: 1.75rem;
   width: 100%;
@@ -34,7 +34,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--text-muted, #6b7280);
+  color: var(--color-text-muted);
   padding: 4px;
   border-radius: 6px;
   display: flex;
@@ -42,8 +42,8 @@
   transition: color 0.15s, background 0.15s;
 }
 .caption-modal__close:hover {
-  color: var(--text, #111);
-  background: var(--bg-hover, #f3f4f6);
+  color: var(--color-text);
+  background: var(--color-bg-tertiary);
 }
 
 .caption-modal__header {
@@ -54,7 +54,7 @@
 }
 
 .caption-modal__icon {
-  color: var(--accent, #7c3aed);
+  color: var(--color-primary);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -63,12 +63,12 @@
   font-size: 1.05rem;
   font-weight: 700;
   margin: 0 0 2px;
-  color: var(--text, #111);
+  color: var(--color-text);
 }
 
 .caption-modal__header p {
   font-size: 0.82rem;
-  color: var(--text-muted, #6b7280);
+  color: var(--color-text-muted);
   margin: 0;
 }
 
@@ -82,24 +82,24 @@
 .caption-modal__field label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--text, #111);
+  color: var(--color-text);
 }
 
 .caption-modal__field textarea {
   resize: vertical;
   padding: 0.65rem 0.75rem;
-  border: 1px solid var(--border, #e5e7eb);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 0.9rem;
   font-family: inherit;
-  background: var(--bg-input, #fff);
-  color: var(--text, #111);
+  background: var(--color-bg);
+  color: var(--color-text);
   transition: border-color 0.15s;
   line-height: 1.5;
 }
 .caption-modal__field textarea:focus {
   outline: none;
-  border-color: var(--accent, #7c3aed);
+  border-color: var(--color-primary-solid);
 }
 .caption-modal__field textarea:disabled {
   opacity: 0.6;
@@ -107,7 +107,7 @@
 
 .caption-modal__counter {
   font-size: 0.75rem;
-  color: var(--text-muted, #6b7280);
+  color: var(--color-text-muted);
   text-align: right;
 }
 
@@ -147,16 +147,16 @@
 
 .caption-modal__btn--ghost {
   background: transparent;
-  border-color: var(--border, #e5e7eb);
-  color: var(--text-muted, #6b7280);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
 }
 .caption-modal__btn--ghost:hover:not(:disabled) {
-  background: var(--bg-hover, #f3f4f6);
-  color: var(--text, #111);
+  background: var(--color-bg-tertiary);
+  color: var(--color-text);
 }
 
 .caption-modal__btn--primary {
-  background: var(--accent, #7c3aed);
+  background: var(--color-primary-solid);
   color: #fff;
 }
 .caption-modal__btn--primary:hover:not(:disabled) {
@@ -165,7 +165,7 @@
 
 .caption-modal__hint {
   font-size: 0.75rem;
-  color: var(--text-muted, #6b7280);
+  color: var(--color-text-muted);
   text-align: right;
   margin: 0.5rem 0 0;
 }
@@ -184,7 +184,7 @@
   justify-content: center;
   gap: 0.6rem;
   padding: 2rem 0;
-  color: var(--text-muted, #6b7280);
+  color: var(--color-text-muted);
   font-size: 0.87rem;
 }
 
@@ -198,8 +198,8 @@
 .caption-modal__option {
   width: 100%;
   text-align: left;
-  background: var(--bg-input, #fff);
-  border: 1.5px solid var(--border, #e5e7eb);
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-border);
   border-radius: 10px;
   padding: 0.75rem 0.9rem;
   cursor: pointer;
@@ -208,20 +208,20 @@
 }
 
 .caption-modal__option:hover {
-  border-color: var(--accent, #7c3aed);
-  background: var(--bg-hover, #f9f7ff);
+  border-color: var(--color-primary-solid);
+  background: var(--color-bg-tertiary);
 }
 
 .caption-modal__option--selected {
-  border-color: var(--accent, #7c3aed);
-  background: var(--accent-soft, #f5f0ff);
+  border-color: var(--color-primary-solid);
+  background: var(--color-primary-light);
 }
 
 .caption-modal__option p {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.55;
-  color: var(--text, #111);
+  color: var(--color-text);
   white-space: pre-wrap;
 }
 
@@ -229,7 +229,7 @@
   position: absolute;
   top: 0.6rem;
   right: 0.6rem;
-  color: var(--accent, #7c3aed);
+  color: var(--color-primary);
   flex-shrink: 0;
 }
 
@@ -241,4 +241,35 @@
   font-size: 0.72rem;
   opacity: 0.7;
   margin-left: 0.2rem;
+}
+
+/* Hashtags sugeridas (HashtagIdeaModal) — chips que a pessoa marca/desmarca */
+.caption-modal__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin-bottom: 4px;
+}
+.caption-modal__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.caption-modal__tag:hover { border-color: var(--color-primary-solid); }
+.caption-modal__tag--on {
+  border-color: var(--color-primary-solid);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
 }
