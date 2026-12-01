@@ -712,13 +712,14 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         }
       }
 
-      // ── Fluxo de VÍDEO (TikTok Vídeo, YouTube, Instagram Reel, Facebook Reel) ───
+      // ── Fluxo de VÍDEO (TikTok Vídeo, YouTube, Instagram Reel, Facebook Reel, LinkedIn Vídeo) ───
       const videoFile = form.media.find(m => m.type === 'video' && m.file)?.file
       let videoTitle = ''
       for (const n of videoNetworks) {
         const c = form.contentByNetwork[n]
         if (c?.title || c?.content) {
-          videoTitle = c.title || c.content.slice(0, 60)
+          // Texto inteiro: cada rede corta no próprio limite no backend (YouTube 100, LinkedIn 3000...)
+          videoTitle = c.title || c.content
           break
         }
       }
@@ -786,10 +787,9 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       // ── Fluxo por URL (Instagram/Facebook/LinkedIn) ────────────────
       // Sem data → /posts/publish (imediato, sem gastar mensagem de fila).
       // Com data → /posts/schedule (mesmo endpoint JSON usado pra qualquer agendamento).
-      // Instagram Carrossel manda todas as imagens (2-10) num Post à parte,
-      // já que ele usa mediaUrl com várias URLs separadas por vírgula — as
-      // demais redes (Facebook/LinkedIn) não entendem isso, então recebem
-      // só a primeira imagem, num Post separado.
+      // Instagram (carrossel/Stories) e LinkedIn recebem todas as imagens num
+      // Post à parte (mediaUrl com URLs separadas por vírgula); o Facebook não
+      // entende isso e recebe só a primeira imagem.
       if (urlNetworks.length > 0) {
         try {
           const accounts = await getSocialAccounts(companyId)
@@ -810,6 +810,9 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           if (instagramIsCarousel) {
             if (imageItems.length < 2) throw new Error('Selecione pelo menos 2 imagens pra publicar um carrossel no Instagram.')
             if (imageItems.length > 10) throw new Error('O Instagram aceita no máximo 10 imagens por carrossel.')
+          }
+          if (urlNetworks.includes('linkedin') && imageItems.length > 20) {
+            throw new Error('O LinkedIn aceita no máximo 20 imagens por post.')
           }
 
           const urls = []
@@ -861,16 +864,19 @@ const xhrUpload = (endpoint, formData, onProgress) =>
 
           setFeedback(immediate ? 'Publicando agora…' : 'Registrando agendamento…')
 
-          let published
-          if (instagramIsCarousel || (instagramIsStory && urls.length > 1)) {
-            const otherNetworks = urlNetworks.filter(n => n !== 'instagram')
-            const igPublished = await publishBatch(['instagram'], contentFor(['instagram']), urls.join(','))
-            const otherPublished = otherNetworks.length > 0
-              ? await publishBatch(otherNetworks, contentFor(otherNetworks), urls[0] || null)
-              : false
-            published = igPublished || otherPublished
-          } else {
-            published = await publishBatch(urlNetworks, contentFor(urlNetworks), urls[0] || null)
+          // Redes que publicam todas as imagens juntas, cada uma num post próprio (com o próprio texto);
+          // as demais (Facebook) recebem só a primeira imagem
+          const multiNetworks = urlNetworks.filter(n =>
+            (n === 'instagram' && (instagramIsCarousel || (instagramIsStory && urls.length > 1))) ||
+            (n === 'linkedin' && urls.length > 1)
+          )
+          const singleNetworks = urlNetworks.filter(n => !multiNetworks.includes(n))
+          let published = false
+          for (const n of multiNetworks) {
+            published = (await publishBatch([n], contentFor([n]), urls.join(','))) || published
+          }
+          if (singleNetworks.length > 0) {
+            published = (await publishBatch(singleNetworks, contentFor(singleNetworks), urls[0] || null)) || published
           }
 
           if (!published) {

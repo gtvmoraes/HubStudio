@@ -314,6 +314,8 @@ export const NETWORK_META = {
     types: [
       { id: 'post',    label: 'Post',   orientation: 'square'     },
       { id: 'article', label: 'Artigo', orientation: 'horizontal', needsTitle: true },
+      // LinkedIn aceita vídeo em qualquer proporção: 'square' não cria conflito de orientação com as outras redes
+      { id: 'video',   label: 'Vídeo',  orientation: 'square'     },
     ],
     maxChars: 3000,
     needsTitle: false,
@@ -359,6 +361,7 @@ export const PLATFORM_IMAGE_TYPES = {
   linkedin: {
     post:    ['image/jpeg', 'image/png', 'image/gif'],
     article: ['image/jpeg', 'image/png', 'image/gif'],
+    video:   null,
   },
   twitter: {
     tweet:  ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
