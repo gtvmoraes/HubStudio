@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { LuListFilter, LuX, LuCalendar, LuLayoutGrid, LuList } from 'react-icons/lu'
 import { FaInstagram, FaTiktok, FaYoutube, FaFacebook, FaLinkedin } from 'react-icons/fa'
-import { FaXTwitter } from 'react-icons/fa6'
 import { networkColor } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
 
@@ -11,7 +10,6 @@ const NETWORKS = [
   { id: 'youtube',   label: 'YouTube',     Icon: FaYoutube   },
   { id: 'facebook',  label: 'Facebook',    Icon: FaFacebook  },
   { id: 'linkedin',  label: 'LinkedIn',    Icon: FaLinkedin  },
-  { id: 'twitter',   label: 'X (Twitter)', Icon: FaXTwitter  },
 ]
 
 const PERIODS = [

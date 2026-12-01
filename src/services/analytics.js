@@ -39,7 +39,7 @@ export const getStats = (period = '30d', network = 'all', companyId = null) =>
 // (Instagram, TikTok, YouTube via AudienceFollowersService) — network=all soma
 // as conectadas, uma rede específica devolve só aquela (breakdown vira 1 item,
 // o card esconde a lista já que não há o que detalhar). 204 = nenhuma das 3
-// conectada, ou rede filtrada sem contagem (Facebook/LinkedIn/X) → null, e o
+// conectada, ou rede filtrada sem contagem (Facebook/LinkedIn) → null, e o
 // card mostra o estado vazio com CTA de conectar.
 export const getAudienceTotal = (period = '30d', network = 'all', companyId = null) =>
   getJson(`/analytics/followers?period=${period}&network=${network}`, companyId)

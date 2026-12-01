@@ -2,7 +2,6 @@ import { useRef, useState, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { LuTrendingUp, LuTrendingDown, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 import { FaFacebook, FaInstagram, FaLinkedin, FaTiktok, FaYoutube } from 'react-icons/fa'
-import { FaXTwitter } from 'react-icons/fa6'
 import { dashFadeUp as fadeUp } from '../../../../styles/animations'
 import { SkeletonList } from './CardSkeleton'
 import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber'
@@ -15,7 +14,6 @@ const ICON_BY_ID = {
   youtube:   FaYoutube,
   facebook:  FaFacebook,
   linkedin:  FaLinkedin,
-  twitter:   FaXTwitter,
 }
 
 // Engajamento (curtidas + comentários + compartilhamentos) das métricas reais

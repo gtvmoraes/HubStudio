@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaFacebook, FaInstagram, FaLinkedin, FaTiktok, FaYoutube } from 'react-icons/fa'
-import { FaXTwitter } from 'react-icons/fa6'
 import { LuCalendar, LuCheck, LuChevronDown, LuDownload, LuGlobe, LuInfinity, LuPlus } from 'react-icons/lu'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import { useTeam } from '../../../../contexts/TeamContext'
@@ -20,7 +19,6 @@ const NETWORK_OPTIONS = [
   { label: 'YouTube',        shortLabel: 'YouTube',   value: 'youtube',   icon: FaYoutube,    tone: '#FF0033' },
   { label: 'Facebook',       shortLabel: 'Facebook',  value: 'facebook',  icon: FaFacebook,   tone: '#1877F2' },
   { label: 'LinkedIn',       shortLabel: 'LinkedIn',  value: 'linkedin',  icon: FaLinkedin,   tone: '#0A66C2' },
-  { label: 'X (Twitter)',    shortLabel: 'X',         value: 'twitter',   icon: FaXTwitter,   tone: '#0F172A', darkTone: '#F5F5F7', mono: true },
 ]
 
 function DashboardSelect({ id, label, value, options, onChange, variant, showIcons = true }) {
@@ -29,7 +27,7 @@ function DashboardSelect({ id, label, value, options, onChange, variant, showIco
   const rootRef = useRef(null)
   const selected = options.find(option => option.value === value) || options[0]
   const SelectedIcon = selected.icon
-  // No escuro, tons quase-pretos (TikTok/X) ficam apagados — usa a versão clara
+  // No escuro, tons quase-pretos (TikTok) ficam apagados — usa a versão clara
   const toneFor = (o) => (theme === 'dark' && o.darkTone) ? o.darkTone : o.tone
 
   useEffect(() => {

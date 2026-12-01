@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { FaInstagram, FaTiktok, FaYoutube, FaFacebook, FaLinkedin } from 'react-icons/fa'
-import { FaXTwitter } from 'react-icons/fa6'
 import { NETWORK_META, networkColor } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import InstagramPreview from './network-previews/InstagramPreview'
@@ -8,7 +7,6 @@ import TiktokPreview from './network-previews/TiktokPreview'
 import YoutubePreview from './network-previews/YoutubePreview'
 import FacebookPreview from './network-previews/FacebookPreview'
 import LinkedinPreview from './network-previews/LinkedinPreview'
-import TwitterPreview from './network-previews/TwitterPreview'
 import './network-previews/styles.css'
 
 const ICONS = {
@@ -17,7 +15,6 @@ const ICONS = {
   youtube:   FaYoutube,
   facebook:  FaFacebook,
   linkedin:  FaLinkedin,
-  twitter:   FaXTwitter,
 }
 
 const PREVIEWS = {
@@ -26,7 +23,6 @@ const PREVIEWS = {
   youtube:   YoutubePreview,
   facebook:  FacebookPreview,
   linkedin:  LinkedinPreview,
-  twitter:   TwitterPreview,
 }
 
 /**

@@ -1,5 +1,4 @@
 import { FaInstagram, FaTiktok, FaYoutube, FaFacebook, FaLinkedin } from 'react-icons/fa'
-import { FaXTwitter } from 'react-icons/fa6'
 import { NETWORK_META, networkColor } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
 
@@ -9,7 +8,6 @@ const NETWORK_ICONS = {
   youtube:   FaYoutube,
   facebook:  FaFacebook,
   linkedin:  FaLinkedin,
-  twitter:   FaXTwitter,
 }
 
 export default function NetworkPills({ networks = [], size = 14 }) {

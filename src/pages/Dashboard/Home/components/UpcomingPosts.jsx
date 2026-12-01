@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion'
 import { FaInstagram, FaTiktok, FaYoutube, FaFacebook, FaLinkedin } from 'react-icons/fa'
-import { FaXTwitter } from 'react-icons/fa6'
 import { dashFadeUp as fadeUp } from '../../../../styles/animations'
 import { networkColor } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
@@ -12,7 +11,6 @@ const NET_ICONS = {
   youtube:   FaYoutube,
   facebook:  FaFacebook,
   linkedin:  FaLinkedin,
-  twitter:   FaXTwitter,
 }
 
 export default function UpcomingPosts({ posts, onSeeAll }) {

@@ -66,7 +66,7 @@ export const createTicket = ({ subject, category, priority, description }) => {
 export const getSupportFaqs = () => Promise.resolve([
   { id: 1, q: 'Posso cancelar quando quiser?',                a: 'Sim! Não há fidelidade. Cancele a qualquer momento nas Configurações → Pagamento, sem burocracia ou taxas adicionais.' },
   { id: 2, q: 'Como conecto uma conta profissional do Instagram?', a: 'O agendamento requer conta Profissional (Criador ou Empresa). A conversão é gratuita e leva menos de 1 minuto nas configurações do Instagram.' },
-  { id: 3, q: 'Quantas plataformas posso conectar?',          a: 'Lite: até 3 perfis. Pro: até 10. Elite: ilimitado. Suportamos Instagram, TikTok, YouTube, Facebook, LinkedIn e X (Twitter).' },
+  { id: 3, q: 'Quantas plataformas posso conectar?',          a: 'Lite: até 3 perfis. Pro: até 10. Elite: ilimitado. Suportamos Instagram, TikTok, YouTube, Facebook e LinkedIn.' },
   { id: 4, q: 'Por que minha publicação falhou?',             a: 'As causas mais comuns são token de integração expirado ou permissões revogadas na rede social. Reconecte a conta em Integrações e tente reagendar.' },
   { id: 5, q: 'Qual o tempo de resposta do suporte?',         a: 'Depende do seu plano: Lite responde por e-mail em até 48h, Pro tem suporte prioritário em até 4h e Elite conta com atendimento 24/7 e gerente dedicado.' },
   { id: 6, q: 'Meus dados estão seguros?',                    a: 'Sim. Usamos criptografia em trânsito e em repouso, e nunca publicamos nada sem sua autorização explícita.' },

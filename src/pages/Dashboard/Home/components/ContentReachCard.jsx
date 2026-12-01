@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { FaInstagram, FaTiktok, FaYoutube, FaLinkedin, FaFacebook, FaTwitter } from 'react-icons/fa'
+import { FaInstagram, FaTiktok, FaYoutube, FaLinkedin, FaFacebook } from 'react-icons/fa'
 import { dashFadeUp as fadeUp } from '../../../../styles/animations'
 import { NETWORK_META, networkColor } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
@@ -8,7 +8,7 @@ import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber
 
 const NETWORK_ICONS = {
   instagram: FaInstagram, tiktok: FaTiktok, youtube: FaYoutube,
-  linkedin: FaLinkedin, facebook: FaFacebook, twitter: FaTwitter,
+  linkedin: FaLinkedin, facebook: FaFacebook,
 }
 
 const compact = (n) => {
