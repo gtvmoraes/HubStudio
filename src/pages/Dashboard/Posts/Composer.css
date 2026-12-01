@@ -247,6 +247,7 @@
 }
 .composer__field input[type="text"],
 .composer__field input[type="datetime-local"],
+.composer__field select,
 .composer__field textarea {
   width: 100%;
   padding: 11px 14px;
@@ -260,6 +261,7 @@
   transition: border-color var(--transition-fast);
 }
 .composer__field input:focus,
+.composer__field select:focus,
 .composer__field textarea:focus {
   outline: none;
   border-color: var(--color-primary);

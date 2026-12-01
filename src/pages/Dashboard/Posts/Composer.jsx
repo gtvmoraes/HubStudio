@@ -23,6 +23,19 @@ import DateTimePicker from './components/DateTimePicker'
 import CaptionIdeaModal from './components/CaptionIdeaModal'
 import './Composer.css'
 
+// Rótulos seguem a data escolhida: semanal repete no mesmo dia da semana, mensal no mesmo dia do mês.
+const recurrenceOptions = (scheduledFor) => {
+  const d = new Date(scheduledFor)
+  const valid = !Number.isNaN(d.getTime())
+  const weekday = valid ? d.toLocaleDateString('pt-BR', { weekday: 'long' }) : ''
+  return [
+    { value: '', label: 'Não repetir' },
+    { value: 'DAILY', label: 'Todo dia' },
+    { value: 'WEEKLY', label: valid ? `Toda semana (${weekday})` : 'Toda semana' },
+    { value: 'MONTHLY', label: valid ? `Todo mês (dia ${d.getDate()})` : 'Todo mês' },
+  ]
+}
+
 const NETWORK_ICONS = {
   instagram: FaInstagram,
   tiktok:    FaTiktok,
@@ -101,6 +114,7 @@ export default function Composer() {
     contentByNetwork: {},  // { instagram: { title, content }, ... }
     media: [],             // mídia única compartilhada entre todas as redes
     scheduledFor: initialDate,
+    recurrence: '',        // '' | DAILY | WEEKLY | MONTHLY
   })
 
   // Post carregado no modo edição (status, autor, motivo da rejeição...)
@@ -209,6 +223,7 @@ export default function Composer() {
           contentByNetwork,
           media,
           scheduledFor: post.scheduledFor ? post.scheduledFor.slice(0, 16) : '',
+          recurrence: post.recurrence || '',
         })
         if (post.networks?.[0]) setActiveNetwork(post.networks[0])
       }
@@ -541,6 +556,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       socialAccountIds,
       tiktokPrivacyLevel: form.contentByNetwork.tiktok?.privacyLevel || null,
       contentTypes,
+      recurrence: form.recurrence || null,
     }
   }
 
@@ -672,6 +688,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           fd.append('title', photoTitle)
           if (tiktokContent.privacyLevel) fd.append('tiktokPrivacyLevel', tiktokContent.privacyLevel)
           if (!immediate) fd.append('scheduledAt', isoDate)
+          if (!immediate && form.recurrence) fd.append('recurrence', form.recurrence)
           matchingIds.forEach(id => fd.append('socialAccountIds', id))
 
           setFeedback('Enviando fotos…')
@@ -741,6 +758,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
             if (tiktokPrivacyLevel) fd.append('tiktokPrivacyLevel', tiktokPrivacyLevel)
           }
           if (!immediate) fd.append('scheduledAt', isoDate)
+          if (!immediate && form.recurrence) fd.append('recurrence', form.recurrence)
           matchingIds.forEach(id => fd.append('socialAccountIds', id))
           if (youtubeIsShort) fd.append('youtubeIsShort', 'true')
 
@@ -826,7 +844,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
               body: JSON.stringify({
                 content,
                 mediaUrl,
-                ...(immediate ? {} : { scheduledAt: isoDate }),
+                ...(immediate ? {} : { scheduledAt: isoDate, recurrence: form.recurrence || null }),
                 socialAccountIds: matchingIds,
                 // Sem isso o backend não sabe que é Story e publica no feed
                 ...(networks.includes('instagram') && form.typesByNetwork.instagram
@@ -1353,6 +1371,25 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                     : 'Obrigatória pra enviar. Vale pra todas as redes.'}
                 </span>
               </div>
+              {form.scheduledFor && (
+                <div className="composer__field">
+                  <label htmlFor="composer-recurrence">Repetir</label>
+                  <select
+                    id="composer-recurrence"
+                    value={form.recurrence}
+                    onChange={(e) => setForm(f => ({ ...f, recurrence: e.target.value }))}
+                  >
+                    {recurrenceOptions(form.scheduledFor).map(o => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                  {form.recurrence && (
+                    <span className="composer__hint">
+                      Cada publicação agenda a próxima. Para parar, cancele o próximo agendamento em Posts.
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
