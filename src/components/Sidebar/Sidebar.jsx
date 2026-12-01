@@ -9,7 +9,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
 import { useTeam } from '../../contexts/TeamContext'
-import { getInitials } from '../../utils/string'
+import UserAvatar from '../UserAvatar/UserAvatar'
 import ContextSwitcher from '../ContextSwitcher/ContextSwitcher'
 import CreateTeamModal from '../../pages/Dashboard/Equipes/components/CreateTeamModal'
 import logoHub from '../../assets/images/logo-hub.png'
@@ -189,7 +189,7 @@ export default function Sidebar({ isCollapsed, onToggle, onNewPost, onOpenSearch
           aria-label="Ver perfil"
           data-tooltip="Perfil"
         >
-          <div className="sidebar__avatar">{getInitials(user?.name)}</div>
+          <UserAvatar user={user} className="sidebar__avatar" />
         </Link>
         <Link
           to="/dashboard/configuracoes?tab=perfil"
