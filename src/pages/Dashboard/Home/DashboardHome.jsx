@@ -11,7 +11,7 @@ import {
   refreshFollowers,
 } from '../../../services/analytics'
 import {
-  getTopPosts, getRecentPosts, getCalendarMarkers, getAiSuggestions, getUpcomingPosts,
+  getTopPosts, getRecentPosts, getCalendarMarkers, getUpcomingPosts,
   refreshAllMetrics,
 } from '../../../services/posts'
 import { dashFadeUp as fadeUp } from '../../../styles/animations'
@@ -36,6 +36,7 @@ import RecentPostsCard from './components/RecentPostsCard'
 import UpcomingPosts from './components/UpcomingPosts'
 import ActivityFeed from './components/ActivityFeed'
 
+import { allowedGranularities } from '../../../utils/engagementSeries'
 import './DashboardHome.css'
 
 // Ordem padrão dos blocos em cada coluna. Cada id é renderizado pelo registry
@@ -69,6 +70,7 @@ export default function DashboardHome() {
     const params = new URLSearchParams()
     if (prefill?.ai) params.set('ai', prefill.ai)
     if (prefill?.date) params.set('date', prefill.date)
+    if (prefill?.idea) params.set('idea', prefill.idea.slice(0, 500))
     const qs = params.toString()
     navigate(`/dashboard/posts/novo${qs ? `?${qs}` : ''}`)
   }
@@ -92,7 +94,6 @@ export default function DashboardHome() {
   const [topPosts, setTopPosts] = useState(undefined)
   const [recentPosts, setRecentPosts] = useState(undefined)
   const [calendarMarkers, setCalendarMarkers] = useState({})
-  const [aiSuggestions, setAiSuggestions] = useState([])
   const [aiInsights, setAiInsights] = useState([])
   const [socialAccountState, setSocialAccountState] = useState({ companyId: undefined, hasAccounts: null })
   const hasSocialAccounts = socialAccountState.companyId === companyId ? socialAccountState.hasAccounts : null
@@ -101,7 +102,10 @@ export default function DashboardHome() {
 
   const [period, setPeriod] = useState('all')
   const [network, setNetwork] = useState('all')
-  const [granularity, setGranularity] = useState('daily')
+  const [granularityChoice, setGranularity] = useState('daily')
+  // Granularidade que não combina com o período (ex.: Mensal em 7 dias) cai pra primeira válida
+  const allowedGran = allowedGranularities(period)
+  const granularity = allowedGran.includes(granularityChoice) ? granularityChoice : allowedGran[0]
 
   const [feedback, setFeedback] = useState({})
   const [showCalendarModal, setShowCalendarModal] = useState(false)
@@ -124,19 +128,17 @@ export default function DashboardHome() {
     getAccountScore(companyId),
     getRecentPosts(companyId),
     getCalendarMarkers(companyId),
-    getAiSuggestions(),
     getUpcomingPosts(companyId),
     getActivityFeed(companyId),
   ]).then(([
     audienceRes, accountScoreRes,
-    recentPostsRes, markersRes, aiSuggestionsRes,
+    recentPostsRes, markersRes,
     upcomingRes, activityRes,
   ]) => {
     setAudience(audienceRes)
     setAccountScore(accountScoreRes)
     setRecentPosts(recentPostsRes)
     setCalendarMarkers(markersRes)
-    setAiSuggestions(aiSuggestionsRes)
     setUpcomingPosts(upcomingRes)
     setActivity(activityRes)
   })
@@ -260,9 +262,7 @@ export default function DashboardHome() {
 
   // Cada sugestão declara sua intenção (`ai`): abre o compositor já com a
   // ferramenta de IA correspondente pronta, em vez de só navegar pra lista.
-  const handleAiAction = (suggestion) => {
-    openComposer({ ai: suggestion.ai || 'caption' })
-  }
+  const handleAiAction = (intent) => openComposer(intent)
 
   const duplicatePost = (post) => {
     setRecentPosts(prev => [
@@ -289,6 +289,7 @@ export default function DashboardHome() {
       <div className="dash-home__charts">
         <EngagementChart
           data={engagement}
+          period={period}
           granularity={granularity}
           onGranularityChange={setGranularity}
         />
@@ -338,8 +339,7 @@ export default function DashboardHome() {
     activity: <ActivityFeed items={activity} />,
     suggestions: (
       <AISuggestionsCard
-        suggestions={aiSuggestions}
-        feedback={feedback}
+        topPosts={topPosts}
         onAction={handleAiAction}
       />
     ),

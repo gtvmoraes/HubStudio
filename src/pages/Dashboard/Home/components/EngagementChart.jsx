@@ -6,6 +6,7 @@ import {
 import { dashFadeUp as fadeUp } from '../../../../styles/animations'
 import { SkeletonBlock } from './CardSkeleton'
 import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber'
+import { allowedGranularities, buildEngagementSeries } from '../../../../utils/engagementSeries'
 
 const GRANULARITIES = [
   { label: 'Diário',  value: 'daily' },
@@ -30,11 +31,11 @@ const fmtCompact = (n) => {
 
 const PERIOD_WORD = { daily: 'dia', weekly: 'semana', monthly: 'mês' }
 
-function MetricTooltip({ active, payload, label, color, metricLabel }) {
+function MetricTooltip({ active, payload, color, metricLabel }) {
   if (!active || !payload?.length) return null
   return (
     <div className="eng-tooltip">
-      <span className="eng-tooltip__date">{label}</span>
+      <span className="eng-tooltip__date">{payload[0].payload.fullDate}</span>
       <span className="eng-tooltip__value" style={{ color }}>
         <span className="eng-tooltip__dot" style={{ background: color }} />
         {metricLabel}: <strong>{payload[0].value == null ? '—' : payload[0].value.toLocaleString('pt-BR')}</strong>
@@ -43,10 +44,16 @@ function MetricTooltip({ active, payload, label, color, metricLabel }) {
   )
 }
 
-export default function EngagementChart({ data, granularity, onGranularityChange }) {
-  const isLoading = data === undefined
+export default function EngagementChart({ data: rawData, period = 'all', granularity, onGranularityChange }) {
+  const isLoading = rawData === undefined
   const [metricKey, setMetricKey] = useState('views')
+  // Em "Geral" corta os anos de buckets zerados antes da primeira atividade
+  const data = useMemo(
+    () => (isLoading ? undefined : buildEngagementSeries(rawData, { period, granularity })),
+    [rawData, isLoading, period, granularity]
+  )
   const isEmpty = !data || data.length === 0
+  const allowed = allowedGranularities(period)
 
   // Pontos de seguidores com coleta (antes da primeira coleta o backend manda null)
   const followerPoints = useMemo(() => (data ?? []).filter(d => d.followers != null), [data])
@@ -86,16 +93,21 @@ export default function EngagementChart({ data, granularity, onGranularityChange
       <div className="chart-card__header">
         <h3>Engajamento ao longo do tempo</h3>
         <div className="chart-card__period">
-          {GRANULARITIES.map(g => (
+          {GRANULARITIES.map(g => {
+            const disabled = !allowed.includes(g.value)
+            return (
             <button
               key={g.value}
               type="button"
+              disabled={disabled}
+              title={disabled ? 'Escolha um período maior no topo para ver assim' : undefined}
               className={`chart-card__period-btn ${granularity === g.value ? 'chart-card__period-btn--active' : ''}`}
               onClick={() => onGranularityChange(g.value)}
             >
               {g.label}
             </button>
-          ))}
+            )
+          })}
         </div>
       </div>
 
@@ -157,10 +169,12 @@ export default function EngagementChart({ data, granularity, onGranularityChange
             </defs>
             <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--color-border)" />
             <XAxis
-              dataKey="date"
+              dataKey="tick"
               tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
               axisLine={false}
               tickLine={false}
+              interval="preserveStartEnd"
+              minTickGap={28}
               dy={6}
             />
             <YAxis
