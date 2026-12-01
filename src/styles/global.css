@@ -40,6 +40,13 @@ input, textarea, select {
   font-size: var(--font-size-base);
 }
 
+/* Edge desenha o próprio botão de revelar senha (e o "x" de limpar), que
+   duplicava o olho dos nossos campos de senha. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
 img {
   max-width: 100%;
   display: block;
