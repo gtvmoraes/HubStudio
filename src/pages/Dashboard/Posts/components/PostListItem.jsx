@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import {
   LuImage, LuVideo, LuLayoutGrid, LuFileText,
-  LuEye, LuHeart, LuMessageCircle,
+  LuEye, LuHeart, LuMessageCircle, LuRepeat,
 } from 'react-icons/lu'
 import StatusBadge from './StatusBadge'
 import NetworkPills from './NetworkPills'
@@ -34,6 +34,20 @@ function relativeDate(iso, status) {
   if (status === 'failed')    return `Tentativa em ${date} · ${time}`
   if (status === 'pending')   return `Submetido em ${date} · ${time}`
   return `${date} · ${time}`
+}
+
+// Série recorrente: cada publicação agenda a próxima (ver Composer > Repetir)
+function recurrenceLabel(recurrence, iso) {
+  const d = iso ? new Date(iso) : null
+  const valid = d && !Number.isNaN(d.getTime())
+  if (recurrence === 'DAILY') return 'Repete todo dia'
+  if (recurrence === 'WEEKLY') {
+    if (!valid) return 'Repete toda semana'
+    const weekday = d.toLocaleDateString('pt-BR', { weekday: 'long' })
+    return `Repete ${[0, 6].includes(d.getDay()) ? 'todo' : 'toda'} ${weekday}`
+  }
+  if (recurrence === 'MONTHLY') return valid ? `Repete todo dia ${d.getDate()}` : 'Repete todo mês'
+  return null
 }
 
 export default function PostListItem({ post, perms = {}, submitLabel, onAction, onReview, selected, onToggleSelect }) {
@@ -91,6 +105,14 @@ export default function PostListItem({ post, perms = {}, submitLabel, onAction, 
           <NetworkPills networks={post.networks} size={13} />
           <span className="post-row__sep">·</span>
           <span className="post-row__date">{relativeDate(dateRef, post.status)}</span>
+          {post.recurrence && (
+            <>
+              <span className="post-row__sep">·</span>
+              <span className="post-row__recurrence">
+                <LuRepeat size={12} aria-hidden="true" /> {recurrenceLabel(post.recurrence, post.scheduledFor)}
+              </span>
+            </>
+          )}
           {post.author && (
             <>
               <span className="post-row__sep">·</span>

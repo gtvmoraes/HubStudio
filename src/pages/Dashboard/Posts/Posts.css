@@ -206,6 +206,7 @@
 }
 .post-row__sep { opacity: 0.5; }
 .post-row__author { font-weight: 500; color: var(--color-text-secondary); }
+.post-row__recurrence { display: inline-flex; align-items: center; gap: 4px; color: var(--color-primary); font-weight: 500; }
 
 .post-row__metrics {
   display: flex;
