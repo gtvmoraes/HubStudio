@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { LuArrowRight, LuArrowLeft, LuX, LuSparkles, LuCircleCheck, LuHand } from 'react-icons/lu'
+import { LuArrowRight, LuArrowLeft, LuHand } from 'react-icons/lu'
 import { useTour } from './TourProvider'
 import useAnchorRect from './useAnchorRect'
 import { watchTourClick } from './watchTourClick'
@@ -50,7 +50,7 @@ const useViewport = () => {
 }
 
 export default function TourOverlay() {
-  const { step, index, total, chapters, steps, next, prev, finish, skipChapter } = useTour()
+  const { step, index, total, next, prev, finish, skipChapter } = useTour()
   const navigate = useNavigate()
   const vp = useViewport()
   const cardRef = useRef(null)
@@ -99,16 +99,8 @@ export default function TourOverlay() {
     [rect, step?.placement, vp.w, vp.h, cardHeight]
   )
 
-  const chapterIdx = chapters.findIndex(c => c.id === step?.chapter)
   const isLast = index === total - 1
   const waiting = step?.waitFor === 'click'
-
-  // Progresso por capítulo: quantos passos de cada ato já passaram
-  const chapterProgress = useMemo(() => chapters.map(ch => {
-    const all = steps.filter(s => s.chapter === ch.id)
-    const done = all.filter(s => steps.indexOf(s) < index).length
-    return { ...ch, total: all.length, done, active: ch.id === step?.chapter }
-  }), [chapters, steps, index, step])
 
   if (!step) return null
 
@@ -163,18 +155,6 @@ export default function TourOverlay() {
         transition={spring}
         style={{ width: CARD_W }}
       >
-        {/* Capítulos */}
-        <div className="tour-card__chapters" aria-hidden="true">
-          {chapterProgress.map((ch, i) => (
-            <span
-              key={ch.id}
-              className={`tour-chip${ch.active ? ' tour-chip--active' : ''}${i < chapterIdx ? ' tour-chip--done' : ''}`}
-            >
-              {ch.active ? ch.label : i < chapterIdx ? <LuCircleCheck size={11} /> : i + 1}
-            </span>
-          ))}
-        </div>
-
         <AnimatePresence mode="wait">
           <motion.div
             key={step.id}
@@ -183,10 +163,7 @@ export default function TourOverlay() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22 }}
           >
-            <h3 className="tour-card__title">
-              {step.finale ? <LuCircleCheck size={17} /> : <LuSparkles size={16} />}
-              {step.title}
-            </h3>
+            <h3 className="tour-card__title">{step.title}</h3>
             <p className="tour-card__body">{step.body}</p>
 
             {waiting && (
@@ -231,10 +208,6 @@ export default function TourOverlay() {
             Pular capítulo
           </button>
         )}
-
-        <button type="button" className="tour-card__close" onClick={finish} aria-label="Fechar tour">
-          <LuX size={15} />
-        </button>
       </motion.div>
     </div>,
     document.body

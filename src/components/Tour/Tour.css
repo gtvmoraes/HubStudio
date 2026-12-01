@@ -88,54 +88,14 @@
   to { background-position: -200% 0; }
 }
 
-/* ── Capítulos ── */
-.tour-card__chapters {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-.tour-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  font-size: 0.62rem;
-  font-weight: 800;
-  background: var(--color-bg-tertiary);
-  color: var(--color-text-muted);
-  border: 1px solid transparent;
-  transition: all var(--transition-fast);
-}
-.tour-chip--done {
-  color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
-}
-.tour-chip--active {
-  background: color-mix(in srgb, var(--color-primary-solid) 12%, transparent);
-  border-color: var(--color-primary-solid);
-  color: var(--color-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0 10px;
-}
-
 /* ── Conteúdo ── */
 .tour-card__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   font-size: 1.02rem;
   font-weight: 800;
   color: var(--color-text);
   margin-bottom: 7px;
   line-height: 1.25;
 }
-.tour-card__title svg { color: var(--color-primary); flex-shrink: 0; }
 
 .tour-card__body {
   font-size: var(--font-size-sm);
@@ -260,27 +220,6 @@
   transition: opacity var(--transition-fast);
 }
 .tour-card__skip-chapter:hover { opacity: 1; }
-
-.tour-card__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: transparent;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-.tour-card__close:hover {
-  background: var(--color-bg-tertiary);
-  color: var(--color-text);
-}
 
 /* ── Responsivo: vira bottom-sheet ── */
 @media (max-width: 720px) {
