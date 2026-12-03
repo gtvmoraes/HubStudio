@@ -123,7 +123,10 @@ export default function RedesTab() {
     try {
       const connectUrl = companyId ? `${meta.connectPath}?companyId=${companyId}` : meta.connectPath
       const res = await authFetch(connectUrl)
-      if (!res.ok) throw new Error(`Erro ${res.status}`)
+      if (!res.ok) {
+        const details = await res.json().catch(() => ({}))
+        throw new Error(details.message || `Erro ${res.status}`)
+      }
       const data = await res.json()
       const url = data.authorizationUrl || data.authorization_url
       if (!url) throw new Error('URL de autorização não retornada pelo servidor')
