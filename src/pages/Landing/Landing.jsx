@@ -13,6 +13,7 @@ import Button from '../../components/Button/Button'
 import Counter from './components/Counter'
 import FaqItem from './components/FaqItem'
 import HeroMockup from './components/HeroMockup'
+import HeroMobilePreview, { HERO_NETWORKS } from './components/HeroMobilePreview'
 import {
   FeatureCalendarPreview, FeatureChartPreview,
   FeatureHashtagsPreview, FeaturePlatformsPreview,
@@ -57,6 +58,10 @@ export default function Landing() {
             animate="visible"
             variants={{ visible: { transition: { staggerChildren: 0.09 } } }}
           >
+            <motion.span variants={fadeUp} className="l-badge l-badge--glass l-hero__eyebrow">
+              <span className="l-hero__eyebrow-dot" /> Agendamento, métricas e IA
+            </motion.span>
+
             <motion.h1 variants={fadeUp} className="l-hero__title">
               Suas redes sociais<br />
               <span className="l-hero__highlight">simplificadas.</span>
@@ -80,7 +85,16 @@ export default function Landing() {
                 Já tenho conta <LuChevronRight />
               </Link>
             </motion.div>
+
+            <motion.div variants={fadeUp} className="l-hero__nets">
+              <span>Funciona com</span>
+              <div>
+                {HERO_NETWORKS.map((Icon, i) => <Icon key={i} />)}
+              </div>
+            </motion.div>
           </motion.div>
+
+          <HeroMobilePreview />
 
           <HeroMockup />
         </div>

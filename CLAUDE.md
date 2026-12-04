@@ -233,6 +233,7 @@ Para evitar inchaço do `Landing.jsx`, os sub-componentes e dados ficam separado
 - `src/pages/Landing/data.js` — `FEATURES`, `STEPS`, `PLANS`, `FAQS`, `MOCKUP_BARS`, variants `fadeUp`.
 - `src/pages/Landing/components/`:
   - `HeroMockup.jsx` — dashboard mockup + badges flutuantes do hero.
+  - `HeroMobilePreview.jsx` — cartão "post agendado" + dica da IA que substitui o mockup no hero do celular (≤768px); exporta também `HERO_NETWORKS` (ícones do "Funciona com").
   - `Counter.jsx` — contador animado dos stats.
   - `FaqItem.jsx` — item de FAQ com accordion.
   - `FeaturePreviews.jsx` — `FeatureCalendarPreview`, `FeatureChartPreview`, `FeatureHashtagsPreview`, `FeaturePlatformsPreview`.
