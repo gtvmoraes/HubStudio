@@ -12,6 +12,7 @@ import { networkColor } from '../../../../services/posts'
 import { authFetch } from '../../../../services/api'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import { useTeam } from '../../../../contexts/TeamContext'
+import { formatNumber } from '../../../../utils/number'
 
 const ALL_PLATFORMS = [
   { id: 'instagram', name: 'Instagram',   icon: FaInstagram, connectPath: '/social/instagram/connect' },
@@ -94,7 +95,7 @@ export default function RedesTab() {
     return () => window.removeEventListener('focus', onFocus)
   }, [fetchAccounts])
 
-  const formatStat = (value) => value == null ? '—' : new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+  const formatStat = (value) => formatNumber(value)
 
   // Mescla os dados da API com a lista fixa de plataformas
   const networks = ALL_PLATFORMS.map(p => {

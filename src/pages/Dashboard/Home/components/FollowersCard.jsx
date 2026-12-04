@@ -7,6 +7,7 @@ import { networkColor } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import { SkeletonLines } from './CardSkeleton'
 import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber'
+import { formatNumber, formatSigned } from '../../../../utils/number'
 
 const NETWORK_ICONS = { instagram: FaInstagram, tiktok: FaTiktok, youtube: FaYoutube }
 const EMPTY_NETS = ['instagram', 'tiktok', 'youtube']
@@ -35,14 +36,8 @@ function gainFrom(entry) {
   return { gain: Math.round(total - previous), pct }
 }
 
-const fmtGain = (n) => {
-  if (n === null || n === undefined) return '—'
-  const abs = Math.abs(n)
-  const short = abs >= 1_000_000 ? `${(abs / 1_000_000).toFixed(1)}M`
-    : abs >= 1_000 ? `${(abs / 1_000).toFixed(1)}K`
-    : `${abs}`
-  return `${n < 0 ? '−' : '+'}${short}`
-}
+// Saldo exato com sinal (+1.234 / −56); zero sai "+0" como antes
+const fmtGain = (n) => (n === null || n === undefined ? '—' : n === 0 ? '+0' : formatSigned(n))
 
 export default function FollowersCard({ data, growth }) {
   const navigate = useNavigate()
@@ -109,7 +104,7 @@ export default function FollowersCard({ data, growth }) {
     )
   }
 
-  const { value, change, trend, breakdown } = data
+  const { value, raw, change, trend, breakdown } = data
   const TrendIcon = trend === 'down' ? LuTrendingDown : LuTrendingUp
   const showBreakdown = breakdown && breakdown.length > 1
   const maxVal = showBreakdown ? Math.max(...breakdown.map(b => b.value), 1) : 1
@@ -151,7 +146,7 @@ export default function FollowersCard({ data, growth }) {
             <span className="followers-total__hero-icon"><LuUsers size={18} /></span>
             Seguidores totais
           </span>
-          <strong className="followers-total__value"><AnimatedNumber value={value} /></strong>
+          <strong className="followers-total__value"><AnimatedNumber value={raw != null ? formatNumber(raw) : value} /></strong>
           {change && (
             <span className={`followers-total__change followers-total__change--${trend}`}>
               <TrendIcon size={13} /> {change}
@@ -192,7 +187,7 @@ export default function FollowersCard({ data, growth }) {
                   <div className="followers-total__net-main">
                     <div className="followers-total__net-line">
                       <span className="followers-total__net-label">{item.label}</span>
-                      <span className="followers-total__net-value"><AnimatedNumber value={item.formattedValue} /></span>
+                      <span className="followers-total__net-value"><AnimatedNumber value={formatNumber(item.value)} /></span>
                     </div>
                     <div className="followers-total__net-track">
                       <span

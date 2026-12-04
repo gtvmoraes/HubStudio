@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { LuEye, LuHeart, LuMessageCircle, LuTrendingUp, LuTrendingDown, LuUsers } from 'react-icons/lu'
 import { dashFadeUp as fadeUp } from '../../../../styles/animations'
 import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber'
+import { formatNumber } from '../../../../utils/number'
 
 const STAT_ICONS = {
   followers: LuUsers, views: LuEye, likes: LuHeart, comments: LuMessageCircle,
@@ -48,7 +49,7 @@ function KpiCard({ statKey, val, index, primary }) {
       </div>
       <div className="kpi-card__body">
         <span className="kpi-card__label">{STAT_LABELS[statKey]}</span>
-        <span className="kpi-card__value">{val ? <AnimatedNumber value={val.value} /> : '—'}</span>
+        <span className="kpi-card__value">{val ? <AnimatedNumber value={val.raw != null ? formatNumber(val.raw) : val.value} /> : '—'}</span>
       </div>
     </motion.div>
   )

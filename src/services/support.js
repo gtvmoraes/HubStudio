@@ -17,11 +17,11 @@ export const getKnowledgeCategories = () => Promise.resolve([
 ])
 
 export const getPopularArticles = () => Promise.resolve([
-  { id: 1, category: 'Agendamento',     title: 'Como agendar um post para várias redes ao mesmo tempo', views: '4.2K' },
-  { id: 2, category: 'Primeiros passos', title: 'Conectando sua conta profissional do Instagram',        views: '3.8K' },
-  { id: 3, category: 'Analytics',       title: 'Entendendo o Score da conta e como melhorá-lo',          views: '2.9K' },
-  { id: 4, category: 'Conta & Cobrança', title: 'Como alterar ou cancelar meu plano',                    views: '2.4K' },
-  { id: 5, category: 'Integrações',     title: 'Por que minha publicação falhou? Erros comuns',          views: '2.1K' },
+  { id: 1, category: 'Agendamento',     title: 'Como agendar um post para várias redes ao mesmo tempo', views: '4.200' },
+  { id: 2, category: 'Primeiros passos', title: 'Conectando sua conta profissional do Instagram',        views: '3.800' },
+  { id: 3, category: 'Analytics',       title: 'Entendendo o Score da conta e como melhorá-lo',          views: '2.900' },
+  { id: 4, category: 'Conta & Cobrança', title: 'Como alterar ou cancelar meu plano',                    views: '2.400' },
+  { id: 5, category: 'Integrações',     title: 'Por que minha publicação falhou? Erros comuns',          views: '2.100' },
 ])
 
 // ─── Status do sistema ───

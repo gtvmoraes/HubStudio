@@ -5,18 +5,14 @@ import { NETWORK_META, networkColor } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import { SkeletonLines } from './CardSkeleton'
 import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber'
+import { formatNumber } from '../../../../utils/number'
 
 const NETWORK_ICONS = {
   instagram: FaInstagram, tiktok: FaTiktok, youtube: FaYoutube,
   linkedin: FaLinkedin, facebook: FaFacebook,
 }
 
-const compact = (n) => {
-  const num = Number(n) || 0
-  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace('.0', '')}M`
-  if (num >= 1_000) return `${(num / 1_000).toFixed(1).replace('.0', '')}K`
-  return `${num}`
-}
+const compact = (n) => formatNumber(Number(n) || 0)
 
 // Instagram mede alcance (contas únicas); as demais APIs expõem visualizações.
 const metricHint = (networks) => {

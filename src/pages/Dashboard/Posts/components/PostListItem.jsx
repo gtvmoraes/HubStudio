@@ -7,6 +7,7 @@ import StatusBadge from './StatusBadge'
 import NetworkPills from './NetworkPills'
 import PostMenu from './PostMenu'
 import { STATUS_META, NETWORK_META } from '../../../../services/posts'
+import { formatNumber } from '../../../../utils/number'
 
 const TYPE_ICONS = {
   reel:     LuVideo,
@@ -126,9 +127,9 @@ export default function PostListItem({ post, perms = {}, submitLabel, onAction, 
         {/* Métricas compactas só pra publicados */}
         {post.status === 'published' && post.metrics && (
           <div className="post-row__metrics">
-            <span><LuEye size={12} /> {(post.metrics.views / 1000).toFixed(1)}K</span>
-            <span><LuHeart size={12} /> {post.metrics.likes}</span>
-            <span><LuMessageCircle size={12} /> {post.metrics.comments}</span>
+            <span><LuEye size={12} /> {formatNumber(post.metrics.views)}</span>
+            <span><LuHeart size={12} /> {formatNumber(post.metrics.likes)}</span>
+            <span><LuMessageCircle size={12} /> {formatNumber(post.metrics.comments)}</span>
           </div>
         )}
 

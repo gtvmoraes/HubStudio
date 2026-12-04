@@ -1,4 +1,5 @@
 import { authFetch } from './api'
+import { formatNumber } from '../utils/number'
 
 export const getSocialAccounts = async (companyId) => {
   const token = localStorage.getItem('hs-token')
@@ -11,12 +12,7 @@ export const getSocialAccounts = async (companyId) => {
   } catch { return [] }
 }
 
-const fmtCompact = (n) => {
-  const num = Number(n) || 0
-  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`
-  if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`
-  return `${num}`
-}
+const fmtExact = (n) => formatNumber(Number(n) || 0)
 
 // Ranking real por engajamento (views+likes+comments+shares) via métricas coletadas
 // das redes conectadas, respeitando os filtros de período/rede do dashboard.
@@ -35,8 +31,8 @@ export const getTopPosts = async (period = '30d', network = 'all', companyId = n
       id: p.id,
       title: p.title,
       date: p.date,
-      views: fmtCompact(p.views),
-      likes: fmtCompact(p.likes),
+      views: fmtExact(p.views),
+      likes: fmtExact(p.likes),
     }))
   } catch {
     return []

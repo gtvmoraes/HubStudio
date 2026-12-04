@@ -5,6 +5,7 @@ import { FaFacebook, FaInstagram, FaLinkedin, FaTiktok, FaYoutube } from 'react-
 import { dashFadeUp as fadeUp } from '../../../../styles/animations'
 import { SkeletonList } from './CardSkeleton'
 import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber'
+import { formatNumber } from '../../../../utils/number'
 import { networkColor } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
 
@@ -25,12 +26,7 @@ const PERIOD_LABELS = {
   'all': 'Engajamento acumulado total',
 }
 
-const fmtCompact = (n) => {
-  const num = Number(n) || 0
-  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`
-  if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`
-  return `${num}`
-}
+const fmtExact = (n) => formatNumber(Number(n) || 0)
 
 const SCROLL_STEP = 220
 
@@ -147,7 +143,7 @@ export default function NetworkComparison({ period = '30d', data }) {
               </div>
               <div className="net-compare__body">
                 <span className="net-compare__name">{name}</span>
-                <strong className="net-compare__value"><AnimatedNumber value={fmtCompact(engagement)} /></strong>
+                <strong className="net-compare__value"><AnimatedNumber value={fmtExact(engagement)} /></strong>
                 {change && (
                   <span className={`net-compare__growth net-compare__growth--${trend}`}>
                     <TrendIcon size={11} /> {change}

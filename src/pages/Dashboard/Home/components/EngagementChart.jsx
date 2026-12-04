@@ -7,6 +7,7 @@ import { dashFadeUp as fadeUp } from '../../../../styles/animations'
 import { SkeletonBlock } from './CardSkeleton'
 import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber'
 import { allowedGranularities, buildEngagementSeries } from '../../../../utils/engagementSeries'
+import { formatNumber } from '../../../../utils/number'
 
 const GRANULARITIES = [
   { label: 'Diário',  value: 'daily' },
@@ -23,11 +24,8 @@ const METRICS = [
   { key: 'followers', label: 'Seguidores',   color: '#F59E0B', level: true },
 ]
 
-const fmtCompact = (n) => {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1)}K`
-  return `${Math.round(n)}`
-}
+// Números exatos (107.329), arredondados pro inteiro (média pode vir quebrada)
+const fmtExact = (n) => formatNumber(Math.round(Number(n) || 0))
 
 const PERIOD_WORD = { daily: 'dia', weekly: 'semana', monthly: 'mês' }
 
@@ -126,7 +124,7 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
               {m.label}
             </span>
             <span className="eng-metric__value">
-              {totals[m.key] == null ? '—' : <AnimatedNumber value={fmtCompact(totals[m.key])} />}
+              {totals[m.key] == null ? '—' : <AnimatedNumber value={fmtExact(totals[m.key])} />}
             </span>
             <span className="eng-metric__caption">{m.level ? 'atual' : 'total no período'}</span>
           </button>
@@ -143,7 +141,7 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
             <div className="eng-summary">
               <span className="eng-summary__dot" style={{ background: metric.color }} />
               Variação no período:
-              <strong>{stats.change > 0 ? '+' : stats.change < 0 ? '−' : ''}{fmtCompact(Math.abs(stats.change))}</strong>
+              <strong>{stats.change > 0 ? '+' : stats.change < 0 ? '−' : ''}{fmtExact(Math.abs(stats.change))}</strong>
               seguidores
             </div>
           )}
@@ -154,9 +152,9 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
             <div className="eng-summary">
               <span className="eng-summary__dot" style={{ background: metric.color }} />
               {metric.label} por {PERIOD_WORD[granularity]}:
-              <strong><AnimatedNumber value={fmtCompact(stats.avg)} /></strong> em média
+              <strong><AnimatedNumber value={fmtExact(stats.avg)} /></strong> em média
               <span className="eng-summary__sep">·</span>
-              pico de <strong><AnimatedNumber value={fmtCompact(stats.max)} /></strong>
+              pico de <strong><AnimatedNumber value={fmtExact(stats.max)} /></strong>
             </div>
           )}
           <ResponsiveContainer width="100%" height={210}>
@@ -179,13 +177,13 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
             />
             <YAxis
               tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
-              tickFormatter={fmtCompact}
+              tickFormatter={fmtExact}
               // Seguidores: escala a partir do menor valor, senão a curva fica achatada no topo
               domain={metric.level ? ['auto', 'auto'] : [0, 'auto']}
               allowDecimals={false}
               axisLine={false}
               tickLine={false}
-              width={48}
+              width={60}
             />
             <Tooltip
               content={<MetricTooltip color={metric.color} metricLabel={metric.label} />}
