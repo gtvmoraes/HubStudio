@@ -34,8 +34,8 @@ export default function HeroMobile() {
       variants={{ visible: { transition: { staggerChildren: 0.08 } } }}
     >
       <motion.h1 variants={fadeUp} className="l-hm__title">
-        Agende posts para todas as suas redes{' '}
-        <span className="l-hero__highlight">em um só lugar.</span>
+        Suas redes sociais<br />
+        <span className="l-hero__highlight">simplificadas.</span>
       </motion.h1>
 
       {/* Miniatura do Composer */}
