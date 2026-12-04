@@ -31,12 +31,12 @@ function Skeleton() {
   )
 }
 
-function KpiCard({ statKey, val, index, primary }) {
+function KpiCard({ statKey, val, index }) {
   const Icon = STAT_ICONS[statKey]
   const TrendIcon = val?.trend === 'down' ? LuTrendingDown : LuTrendingUp
   return (
     <motion.div
-      className={`kpi-card${primary ? ' kpi-card--primary' : ''}`}
+      className="kpi-card"
       variants={fadeUp} initial="hidden" animate="visible" custom={index}
     >
       <div className="kpi-card__top">
@@ -62,7 +62,7 @@ export default function KpiGrid({ stats, followers }) {
     <div className="dash-home__kpis">
       {followers === undefined
         ? <Skeleton />
-        : <KpiCard statKey="followers" val={followers} index={0} primary />}
+        : <KpiCard statKey="followers" val={followers} index={0} />}
       {SHOWN_KEYS.map((key, i) => stats === undefined
         ? <Skeleton key={key} />
         : <KpiCard key={key} statKey={key} val={stats?.[key]} index={i + 1} />)}

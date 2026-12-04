@@ -396,15 +396,6 @@
   border: 1px solid var(--color-primary-solid);
 }
 
-/* Seguidores: card principal — ícone preenchido e borda na cor da marca */
-.kpi-card--primary {
-  border-color: color-mix(in srgb, var(--color-primary-solid) 45%, var(--color-border));
-}
-.kpi-card--primary .kpi-card__icon {
-  background: var(--color-primary-solid);
-  color: #fff;
-}
-
 .kpi-card__body {
   width: 100%;
   display: flex;
