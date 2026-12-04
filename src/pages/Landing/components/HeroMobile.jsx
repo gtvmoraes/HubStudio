@@ -89,7 +89,7 @@ export default function HeroMobile() {
         <motion.div variants={fadeUp} className="l-hm__price">
           <span>Comece por</span>
           <strong>R$ 0</strong>
-          <em>/mês no plano {freePlan.name}</em>
+          <span>/mês no plano {freePlan.name}!</span>
         </motion.div>
       )}
 

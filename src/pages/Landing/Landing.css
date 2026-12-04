@@ -2829,7 +2829,7 @@
   }
   .l-hm__price {
     margin-top: 18px;
-    display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
     justify-content: center;
     color: #fff;
   }
@@ -2839,13 +2839,6 @@
     background: linear-gradient(135deg, #C4B5FD, #F472B6);
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent;
-  }
-  .l-hm__price em {
-    font-style: normal; font-size: 0.75rem; font-weight: 600;
-    color: #E9D5FF;
-    background: rgba(167, 139, 250, 0.16);
-    border: 1px solid rgba(167, 139, 250, 0.3);
-    border-radius: 999px; padding: 3px 10px;
   }
 
   .l-hm__ctas {
