@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   LuArrowRight, LuArrowUpRight, LuCheck, LuStar, LuChevronRight,
-  LuMessageCircle, LuRotateCcw, LuShieldCheck, LuCreditCard,
+  LuMessageCircle, LuRotateCcw, LuShieldCheck, LuCreditCard, LuChevronDown,
 } from 'react-icons/lu'
 
 import Navbar from '../../components/Navbar/Navbar'
@@ -13,13 +13,12 @@ import Button from '../../components/Button/Button'
 import Counter from './components/Counter'
 import FaqItem from './components/FaqItem'
 import HeroMockup from './components/HeroMockup'
-import HeroMobilePreview, { HERO_NETWORKS } from './components/HeroMobilePreview'
 import {
   FeatureCalendarPreview, FeatureChartPreview,
   FeatureHashtagsPreview, FeaturePlatformsPreview,
 } from './components/FeaturePreviews'
 
-import { FEATURES, STEPS, PLANS, FAQS, fadeUp } from './data'
+import { FEATURES, STEPS, PLANS, FAQS, HERO_NETWORKS, fadeUp } from './data'
 import './Landing.css'
 
 const PREVIEWS = {
@@ -90,7 +89,24 @@ export default function Landing() {
             </motion.div>
           </motion.div>
 
-          <HeroMobilePreview />
+          {/* Só no celular (≤768px), no lugar do mockup: leva até o "Em 3 passos" */}
+          <motion.a
+            href="#sobre"
+            className="l-hero__how"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.4 }}
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById('sobre')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          >
+            <span className="l-hero__how-text">
+              <strong>Como funciona?</strong>
+              <span>Veja em 3 passos simples</span>
+            </span>
+            <span className="l-hero__how-arrow"><LuChevronDown /></span>
+          </motion.a>
 
           <HeroMockup />
         </div>

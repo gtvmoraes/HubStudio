@@ -2,6 +2,10 @@ import {
   LuCalendarClock, LuChartBar, LuShare2, LuBrain, LuTrendingUp,
   LuRotateCcw, LuUser, LuGift, LuMessageCircle,
 } from 'react-icons/lu'
+import { FaInstagram, FaTiktok, FaYoutube, FaFacebookF, FaLinkedinIn } from 'react-icons/fa'
+
+// Ícones do "Funciona com" do hero no celular
+export const HERO_NETWORKS = [FaInstagram, FaTiktok, FaYoutube, FaFacebookF, FaLinkedinIn]
 
 export const FEATURES = [
   {
