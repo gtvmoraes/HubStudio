@@ -2780,3 +2780,25 @@
 @media (max-width: 380px) {
   .l-hero__title { font-size: 2.125rem; }
 }
+
+/* Celular: o roxo do hero ocupa a tela inteira de entrada — o branco só
+   aparece ao rolar. O "Como funciona?" desce pro rodapé da primeira tela. */
+@media (max-width: 768px) {
+  .l-hero {
+    min-height: 100vh;
+    min-height: 100svh;
+    max-height: none;
+    padding-bottom: 28px;
+  }
+  .l-hero__inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+    min-height: 0;
+    max-height: none;
+  }
+  /* Texto e CTAs centralizados no espaço livre; o atalho fica no rodapé */
+  .l-hero__content { margin-block: auto; }
+}
