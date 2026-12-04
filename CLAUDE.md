@@ -40,7 +40,7 @@ Providers, de fora pra dentro: `ThemeProvider` → `AuthProvider` → `TeamProvi
 | `/redefinir-senha` | RedefinirSenha | não |
 | `/dashboard` | DashboardHome | sim |
 | `/dashboard/posts` | Posts (lista + filtros + ações) | sim |
-| `/dashboard/posts/novo` | Composer (criar post) | sim |
+| `/dashboard/posts/novo` | Composer (criar post; `?duplicar=<id>` abre cópia de um post) | sim |
 | `/dashboard/posts/:id/editar` | Composer (editar post) | sim |
 | `/dashboard/equipes` | Equipes (gestão de equipe, 5 abas) | sim |
 | `/dashboard/configuracoes` | Configuracoes | sim |
@@ -209,8 +209,8 @@ autor, numa nova data, ou publicando agora se a data passou) e rejeita com motiv
 - `AccountScoreCard.jsx` — nota/score geral da conta.
 - `UpcomingPosts.jsx` — fila dos próximos agendamentos (cores via `networkColor`).
 - `ActivityFeed.jsx` — feed de atividade recente.
-- `RecentPostsCard.jsx` — publicações recentes com `PostMenu` (editar/duplicar/excluir).
-- `PostMenu.jsx` — dropdown de ações para um post.
+- `LastScheduledCard.jsx` — "Últimos posts agendados": os 5 posts que entraram na fila mais recentemente (agendado/publicando/publicado/parcial/falhou; ordem por `reviewedAt`→`submittedAt`→`createdAt`, via `getLastScheduledPosts`/`pickLastScheduled` em `posts.js`). Ações reais no `PostMenu`: ver em Posts, duplicar (abre `/dashboard/posts/novo?duplicar=<id>`), tentar de novo e cancelar agendamento, conforme status e permissão.
+- `PostMenu.jsx` — dropdown de ações de um post; recebe `actions` (`[{ id, label, Icon, onClick, danger }]`).
 - `ScheduleCTA.jsx` — banner CTA que abre o `PostModal`.
 - `MiniCalendar.jsx` — calendário com navegação entre meses e 3 status (agendado/publicado/rascunho).
 

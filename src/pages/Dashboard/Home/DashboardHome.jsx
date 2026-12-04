@@ -11,7 +11,8 @@ import {
   refreshFollowers,
 } from '../../../services/analytics'
 import {
-  getTopPosts, getRecentPosts, getCalendarMarkers, getUpcomingPosts,
+  getTopPosts, getLastScheduledPosts, getCalendarMarkers, getUpcomingPosts,
+  cancelPost, retryPost,
   refreshAllMetrics,
 } from '../../../services/posts'
 import { dashFadeUp as fadeUp } from '../../../styles/animations'
@@ -32,7 +33,8 @@ import MiniCalendar from './components/MiniCalendar'
 import AccountScoreCard from './components/AccountScoreCard'
 import FollowersCard from './components/FollowersCard'
 import AISuggestionsCard from './components/AISuggestionsCard'
-import RecentPostsCard from './components/RecentPostsCard'
+import LastScheduledCard from './components/LastScheduledCard'
+import { showToast } from '../../../components/Toast'
 import UpcomingPosts from './components/UpcomingPosts'
 import ActivityFeed from './components/ActivityFeed'
 
@@ -92,7 +94,7 @@ export default function DashboardHome() {
   // uma única rede (sem detalhamento por rede pra mostrar).
   const [followerGrowth, setFollowerGrowth] = useState(undefined)
   const [topPosts, setTopPosts] = useState(undefined)
-  const [recentPosts, setRecentPosts] = useState(undefined)
+  const [lastScheduled, setLastScheduled] = useState(undefined)
   const [calendarMarkers, setCalendarMarkers] = useState({})
   const [aiInsights, setAiInsights] = useState([])
   const [socialAccountState, setSocialAccountState] = useState({ companyId: undefined, hasAccounts: null })
@@ -126,18 +128,18 @@ export default function DashboardHome() {
   const loadStaticData = () => Promise.all([
     getAudience(companyId),
     getAccountScore(companyId),
-    getRecentPosts(companyId),
+    getLastScheduledPosts(companyId),
     getCalendarMarkers(companyId),
     getUpcomingPosts(companyId),
     getActivityFeed(companyId),
   ]).then(([
     audienceRes, accountScoreRes,
-    recentPostsRes, markersRes,
+    lastScheduledRes, markersRes,
     upcomingRes, activityRes,
   ]) => {
     setAudience(audienceRes)
     setAccountScore(accountScoreRes)
-    setRecentPosts(recentPostsRes)
+    setLastScheduled(lastScheduledRes)
     setCalendarMarkers(markersRes)
     setUpcomingPosts(upcomingRes)
     setActivity(activityRes)
@@ -264,19 +266,37 @@ export default function DashboardHome() {
   // ferramenta de IA correspondente pronta, em vez de só navegar pra lista.
   const handleAiAction = (intent) => openComposer(intent)
 
-  const duplicatePost = (post) => {
-    setRecentPosts(prev => [
-      { ...post, id: Date.now(), title: `${post.title} (cópia)`, status: 'draft', date: '—', time: '—' },
-      ...prev,
-    ])
+  // ─── Últimos posts agendados: ações reais (mesmas regras da página Posts) ───
+  const isAuthor = (post) => activeContext.personal || post.author?.id === user?.id
+  const lastScheduledPerms = (post) => ({
+    canDuplicate: can('createPost'),
+    canCancel:    post.status === 'scheduled' && (isAuthor(post) || can('scheduleDirectly')),
+    canRetry:     ['failed', 'partial'].includes(post.status) && can('scheduleDirectly'),
+  })
+  const notifyError = (err) => showToast({ type: 'error', title: 'Não foi possível concluir', message: err.message })
+
+  const duplicatePost = (post) => navigate(`/dashboard/posts/novo?duplicar=${encodeURIComponent(post.id)}`)
+
+  // Cancelar muda o card, os próximos agendamentos e o calendário — recarrega os três
+  const cancelScheduled = async (post) => {
+    if (!window.confirm(`Cancelar o agendamento de "${post.title}"? Ele volta para rascunhos.`)) return
+    try {
+      await cancelPost(post.id)
+      showToast({ type: 'success', title: 'Agendamento cancelado', message: 'O post voltou para rascunhos.' })
+      loadStaticData()
+    } catch (err) { notifyError(err) }
   }
 
-  const deletePost = (id) => {
-    setRecentPosts(prev => prev.filter(p => p.id !== id))
-  }
-
-  const editPost = (post) => {
-    navigate(`/dashboard/posts/${post.id}/editar`)
+  const retryScheduled = async (post) => {
+    try {
+      const saved = await retryPost(post.id)
+      showToast({
+        type: saved.status === 'failed' || saved.status === 'partial' ? 'warning' : 'success',
+        title: 'Nova tentativa concluída',
+        message: 'Confira o resultado de cada rede em Posts.',
+      })
+      loadStaticData()
+    } catch (err) { notifyError(err) }
   }
 
   // ─── Registry de blocos: cada id → conteúdo. Mantém os pares lado a lado
@@ -344,11 +364,14 @@ export default function DashboardHome() {
       />
     ),
     recent: (
-      <RecentPostsCard
-        posts={recentPosts}
-        onEdit={editPost}
+      <LastScheduledCard
+        posts={lastScheduled}
+        perms={lastScheduledPerms}
+        onSeeAll={() => navigate('/dashboard/posts')}
+        onSchedule={openComposer}
         onDuplicate={duplicatePost}
-        onDelete={deletePost}
+        onCancel={cancelScheduled}
+        onRetry={retryScheduled}
       />
     ),
   }

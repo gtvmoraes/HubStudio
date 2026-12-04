@@ -47,30 +47,39 @@ export const refreshAllMetrics = async (companyId = null) => {
   if (!res.ok) throw new Error('Falha ao atualizar métricas')
 }
 
-// Deriva de getAllPosts() (real). Lista vazia é resultado REAL (conta sem
-// posts ainda) — não é mascarada com dado fabricado.
-export const getRecentPosts = async (companyId = null) => {
+// "Últimos posts agendados" do dashboard: os posts que entraram na fila de
+// agendamento mais recentemente — continuam agendados ou já saíram dela
+// (publicando, publicado, parcial, falhou). Rascunhos e pendentes de aprovação
+// ainda não foram agendados, então ficam de fora.
+// O backend não tem um "agendado em": usa a aprovação (reviewedAt), o envio
+// (submittedAt) ou a criação, nessa ordem. Lista vazia = conta sem agendamentos.
+export const SCHEDULED_FLOW_STATUSES = ['scheduled', 'processing', 'published', 'partial', 'failed']
+
+export const scheduledAtOf = (p) => p.reviewedAt || p.submittedAt || p.createdAt || null
+const timeOf = (d) => { const t = new Date(d).getTime(); return Number.isNaN(t) ? 0 : t }
+
+export const pickLastScheduled = (posts, limit = 5) =>
+  (Array.isArray(posts) ? posts : [])
+    .filter(p => SCHEDULED_FLOW_STATUSES.includes(p.status) && (p.scheduledFor || p.publishedAt))
+    .sort((a, b) => timeOf(scheduledAtOf(b)) - timeOf(scheduledAtOf(a)))
+    .slice(0, limit)
+    .map(p => ({
+      id: p.id,
+      title: p.title || (p.content ? p.content.slice(0, 80) : '') || 'Sem título',
+      networks: p.networks?.length ? p.networks : ['instagram'],
+      status: p.status,
+      // quando sai (agendado) ou saiu (publicado/falhou)
+      publishAt: p.publishedAt || p.scheduledFor,
+      scheduledAt: scheduledAtOf(p),
+      author: p.author,
+      recurrence: p.recurrence || null,
+    }))
+
+export const getLastScheduledPosts = async (companyId = null) => {
   const token = localStorage.getItem('hs-token')
   if (!token) return []
   try {
-    const posts = await getAllPosts(companyId)
-    if (!Array.isArray(posts) || posts.length === 0) return []
-    return posts
-      .filter(p => p.publishedAt || p.createdAt)
-      .sort((a, b) => new Date(b.publishedAt || b.createdAt) - new Date(a.publishedAt || a.createdAt))
-      .slice(0, 5)
-      .map(p => {
-        const when = new Date(p.publishedAt || p.createdAt)
-        const valid = !isNaN(when.getTime())
-        return {
-          id: p.id,
-          title: p.title || (p.content ? p.content.slice(0, 60) : 'Sem título'),
-          date: valid ? when.toLocaleDateString('pt-BR') : '—',
-          time: valid ? when.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—',
-          status: p.status,
-          network: p.networks?.[0] || 'instagram',
-        }
-      })
+    return pickLastScheduled(await getAllPosts(companyId))
   } catch {
     return []
   }

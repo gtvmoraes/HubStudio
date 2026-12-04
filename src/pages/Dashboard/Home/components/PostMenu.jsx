@@ -1,17 +1,25 @@
 import { useState, useEffect, useRef } from 'react'
-import { LuEllipsisVertical, LuPencil, LuCopy, LuTrash2 } from 'react-icons/lu'
+import { LuEllipsisVertical } from 'react-icons/lu'
 
-// Dropdown de ações para uma publicação (Editar / Duplicar / Excluir).
-export default function PostMenu({ onEdit, onDuplicate, onDelete }) {
+// Dropdown de ações de um post. Quem usa decide quais ações cabem (conforme
+// status e permissões): `actions` = [{ id, label, Icon, onClick, danger }].
+export default function PostMenu({ actions }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
   useEffect(() => {
     if (!open) return
     const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', onKey)
+    }
   }, [open])
+
+  if (!actions?.length) return null
 
   return (
     <div className="post-menu" ref={ref}>
@@ -26,15 +34,17 @@ export default function PostMenu({ onEdit, onDuplicate, onDelete }) {
       </button>
       {open && (
         <div className="post-menu__dropdown" role="menu">
-          <button type="button" onClick={() => { setOpen(false); onEdit() }}>
-            <LuPencil size={14} /> Editar
-          </button>
-          <button type="button" onClick={() => { setOpen(false); onDuplicate() }}>
-            <LuCopy size={14} /> Duplicar
-          </button>
-          <button type="button" className="post-menu__danger" onClick={() => { setOpen(false); onDelete() }}>
-            <LuTrash2 size={14} /> Excluir
-          </button>
+          {actions.map(({ id, label, Icon, onClick, danger }) => (
+            <button
+              key={id}
+              type="button"
+              role="menuitem"
+              className={danger ? 'post-menu__danger' : undefined}
+              onClick={() => { setOpen(false); onClick() }}
+            >
+              {Icon && <Icon size={14} />} {label}
+            </button>
+          ))}
         </div>
       )}
     </div>

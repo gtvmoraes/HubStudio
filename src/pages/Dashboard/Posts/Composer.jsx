@@ -105,6 +105,12 @@ export default function Composer() {
   // Endpoints de post recebem companyId como query param (nunca no corpo JSON).
   const withCompany = (path) => companyId ? `${path}${path.includes('?') ? '&' : '?'}companyId=${companyId}` : path
   const isEditing = Boolean(id)
+  // "Duplicar" (dashboard): ?duplicar=<id> abre um post NOVO com o conteúdo,
+  // redes e mídia de outro. A mídia já está no S3 (só URL), então o envio vai
+  // pelo fluxo de rascunho (createDraft + submit), igual à edição — o fluxo de
+  // publicação direta só aceita arquivo recém-escolhido.
+  const duplicateId = !id ? searchParams.get('duplicar') : null
+  const viaDraft = isEditing || Boolean(duplicateId)
 
   const initialDate = searchParams.get('date') || ''
   // Intenção vinda do dashboard (card "Atalhos da IA"): 'caption' | 'hashtags'
@@ -214,12 +220,13 @@ export default function Composer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.networks])
 
-  // Carrega o post quando estamos em modo edição
+  // Carrega o post quando estamos em modo edição (ou a origem de uma cópia)
   useEffect(() => {
-    if (!id) return
-    getPostById(id, companyId).then(post => {
+    const sourceId = id || duplicateId
+    if (!sourceId) return
+    getPostById(sourceId, companyId).then(post => {
       if (post) {
-        setEditingPost(post)
+        if (id) setEditingPost(post)
         const typesByNetwork = {}
         const contentByNetwork = {}
         ;(post.networks || []).forEach(n => {
@@ -246,13 +253,16 @@ export default function Composer() {
           typesByNetwork,
           contentByNetwork,
           media,
-          scheduledFor: post.scheduledFor ? post.scheduledFor.slice(0, 16) : '',
+          // A cópia escolhe uma data nova
+          scheduledFor: id && post.scheduledFor ? post.scheduledFor.slice(0, 16) : '',
           recurrence: post.recurrence || '',
         })
         if (post.networks?.[0]) setActiveNetwork(post.networks[0])
+      } else if (duplicateId) {
+        showToast({ type: 'error', title: 'Post não encontrado', message: 'Não deu pra carregar o post a duplicar.' })
       }
     })
-  }, [id, companyId])
+  }, [id, duplicateId, companyId])
 
   // Retorna a orientação do tipo selecionado de uma rede ('vertical' | 'horizontal' | 'square')
   const getTypeOrientation = (networkId, typeId) => {
@@ -630,15 +640,15 @@ const xhrUpload = (endpoint, formData, onProgress) =>
 
     // Quem precisa de aprovação sempre escolhe a data (o revisor agenda nela).
     // Rascunho existente também: o envio é pelo /submit, que exige data.
-    if ((!canScheduleDirectly || isEditing) && !form.scheduledFor) {
+    if ((!canScheduleDirectly || viaDraft) && !form.scheduledFor) {
       setFeedback('Escolha a data e hora de publicação antes de enviar.')
       setLoading(false)
       return
     }
 
     // Rascunho/rejeitado já existe: salva as alterações e envia ele mesmo,
-    // em vez de criar um post novo.
-    if (isEditing) {
+    // em vez de criar um post novo. Cópia: cria o rascunho e envia.
+    if (viaDraft) {
       try {
         const saved = await saveDraft()
         setFeedback('Enviando…')
@@ -1081,7 +1091,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         >
           <LuArrowLeft size={16} /> Voltar
         </button>
-        <h1>{isEditing ? 'Editar post' : 'Novo post'}</h1>
+        <h1>{isEditing ? 'Editar post' : duplicateId ? 'Duplicar post' : 'Novo post'}</h1>
         <span className="composer__context-badge" title="Trocar contexto no menu lateral">
           Publicando como: <strong>{activeContext.personal ? 'Pessoal' : activeContext.name}</strong>
         </span>
@@ -1416,7 +1426,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                   getBestTimes={bestTimeSlots}
                 />
                 <span className="composer__hint">
-                  {canScheduleDirectly && !isEditing
+                  {canScheduleDirectly && !viaDraft
                     ? 'Deixe vazio pra publicar agora. Vale pra todas as redes.'
                     : 'Obrigatória pra enviar. Vale pra todas as redes.'}
                 </span>
@@ -1482,7 +1492,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         <SubmitOverlay
           phase={loading ? 'sending' : submitResult ? 'success' : submitError ? 'error' : 'sending'}
           title={loading
-            ? (!canScheduleDirectly ? 'Enviando para aprovação' : form.scheduledFor || isEditing ? 'Agendando seu post' : 'Publicando seu post')
+            ? (!canScheduleDirectly ? 'Enviando para aprovação' : form.scheduledFor || viaDraft ? 'Agendando seu post' : 'Publicando seu post')
             : submitResult ? submitResult.title : 'Não deu pra enviar o post'}
           message={loading ? null : submitResult ? submitResult.message : submitError}
           step={feedback}
@@ -1517,7 +1527,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           disabled={loading || !canSubmit || !canCreatePost || !editable}
         >
           {canScheduleDirectly
-            ? <><LuCalendarClock size={15} /> {form.scheduledFor || isEditing ? 'Agendar' : 'Publicar agora'}</>
+            ? <><LuCalendarClock size={15} /> {form.scheduledFor || viaDraft ? 'Agendar' : 'Publicar agora'}</>
             : <><LuSend size={15} /> Enviar para aprovação</>}
         </button>
       </div>
