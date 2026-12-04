@@ -37,3 +37,16 @@
     padding-inline: 8px;
   }
 }
+
+/* ── Celular: botão do chat acima da barra de navegação ──
+   (antes ficava em cima dela, tampando os últimos ícones) */
+@media (max-width: 768px) {
+  .dashboard-layout .sup-chat-fab {
+    right: 14px;
+    bottom: 86px;
+    width: 48px;
+    height: 48px;
+  }
+  .dashboard-layout .sup-chat-fab svg { width: 20px; height: 20px; }
+  .dashboard-layout--composer .sup-chat-fab { display: none; }
+}

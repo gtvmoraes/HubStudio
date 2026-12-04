@@ -2565,3 +2565,51 @@
     gap: 8px 12px;
   }
 }
+
+/* ════════════════════════════════════════════════════════════
+   Celular (≤ 560px) — layout mais compacto. Fica no fim do arquivo
+   pra valer sobre as regras de breakpoint acima.
+   ════════════════════════════════════════════════════════════ */
+@media (max-width: 560px) {
+  /* Cabeçalho: filtros lado a lado e ações lado a lado (antes era 1 por linha) */
+  .dash-home__header { gap: 12px; margin-bottom: 14px; }
+  .dash-home__filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dash-select,
+  .dash-home__action,
+  .dash-home__export { flex: none; min-width: 0; }
+  .dash-select__trigger { padding-inline: 10px; }
+  .dash-home__action,
+  .dash-home__export {
+    min-height: 42px;
+    padding: 0 10px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  /* Menu do filtro da direita abre alinhado à direita, com largura de leitura */
+  .dash-select__menu { width: min(300px, calc(100vw - 24px)); }
+  .dash-select--network .dash-select__menu { left: auto; right: 0; }
+
+  /* Atualizar / Personalizar dividem a linha */
+  .dash-home__toolbar { margin-bottom: 12px; gap: 8px; }
+  .dash-home__toolbar-btn { flex: 1 1 0; justify-content: center; }
+
+  /* KPIs em 2×2, cards mais baixos */
+  .dash-home__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card { min-height: 0; padding: 14px; gap: 10px; }
+  .kpi-card__icon { width: 34px; height: 34px; border-radius: 10px; }
+  .kpi-card__icon svg { width: 18px; height: 18px; }
+  .kpi-card__value { font-size: 1.2rem; }
+  .kpi-card__change { padding: 4px 7px; font-size: 0.66rem; }
+
+  /* Insights da IA: um por linha (em 4 colunas ficava 1 palavra por linha) */
+  .ai-insights-bar { padding: 14px; }
+  .ai-insights-bar__items { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+  /* Seguidores: sem a divisória vertical quando o total fica em cima das redes */
+  .followers-total__body { gap: 18px; }
+  .followers-total__hero { min-width: 0; padding-right: 0; border-right: none; }
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import Sidebar from '../../components/Sidebar/Sidebar'
 import SearchModal from '../../components/SearchModal/SearchModal'
 import ShortcutsModal from '../../components/ShortcutsModal/ShortcutsModal'
@@ -12,6 +12,9 @@ import './DashboardLayout.css'
 
 export default function DashboardLayout() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // No Composer a barra de ações ocupa o rodapé: no celular o botão do chat sai de cena
+  const onComposer = /^\/dashboard\/posts\/(novo|[^/]+\/editar)$/.test(pathname)
   const { pendingImport, dismissPendingImport, can } = useTeam()
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
@@ -30,7 +33,7 @@ export default function DashboardLayout() {
 
   return (
     <TourProvider onExpandSidebar={() => setIsCollapsed(false)} onSupportChatChange={setChatOpen}>
-    <div className={`dashboard-layout ${isCollapsed ? 'dashboard-layout--collapsed' : ''}`}>
+    <div className={`dashboard-layout ${isCollapsed ? 'dashboard-layout--collapsed' : ''}${onComposer ? ' dashboard-layout--composer' : ''}`}>
       <Sidebar
         isCollapsed={isCollapsed}
         onToggle={() => setIsCollapsed(c => !c)}

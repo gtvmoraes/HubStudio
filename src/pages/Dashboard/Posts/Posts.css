@@ -933,3 +933,15 @@
   .cal-view__chip { font-size: 0.6rem; padding: 2px 4px; }
   .cal-view__nav h2 { min-width: 0; font-size: 0.9rem; }
 }
+
+/* Celular: abas de status numa linha só, rolando pro lado (antes quebravam em 3 linhas) */
+@media (max-width: 768px) {
+  .status-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .status-tabs::-webkit-scrollbar { display: none; }
+  .status-tabs__tab { flex-shrink: 0; white-space: nowrap; }
+}

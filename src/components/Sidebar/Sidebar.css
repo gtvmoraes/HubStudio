@@ -587,3 +587,38 @@
     height: 42px;
   }
 }
+
+/* ── Barra de baixo (celular): seletor de conta vira só o avatar ──
+   Antes ele entrava inteiro (avatar + nome + plano) e era espremido até o
+   texto transbordar. O menu abre pra cima, já que a barra fica no rodapé. */
+@media (max-width: 768px) {
+  .sidebar__context,
+  .sidebar--collapsed .sidebar__context {
+    display: block;
+    flex: 0 0 auto;
+    margin: 0 4px 0 0;
+  }
+  .sidebar__context .context-switcher__trigger {
+    width: auto;
+    padding: 0;
+    gap: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  .sidebar__context .context-switcher__info,
+  .sidebar__context .context-switcher__chev { display: none; }
+  .sidebar__context .context-switcher__avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+  }
+  .sidebar__context .context-switcher__menu {
+    top: auto;
+    bottom: calc(100% + 16px);
+    left: -4px;
+    min-width: 0;
+    width: min(300px, calc(100vw - 24px));
+  }
+}

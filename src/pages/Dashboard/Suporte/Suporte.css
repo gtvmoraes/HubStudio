@@ -945,7 +945,10 @@
 }
 
 @media (max-width: 560px) {
-  .sup-channels { grid-template-columns: 1fr; }
+  /* minmax(0, …): com 1fr o card crescia até o tamanho do texto e passava da tela */
+  .sup-channels { grid-template-columns: minmax(0, 1fr); }
+  .sup-channel { min-width: 0; }
+  .sup-channel > * { min-width: 0; }
   .sup-field-row { grid-template-columns: 1fr; }
   .sup-ticket { flex-wrap: wrap; }
 }

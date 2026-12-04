@@ -1355,6 +1355,25 @@
   }
 }
 @media (max-width: 768px) {
-  .composer__actions { left: 0; padding: 12px 16px; flex-wrap: wrap; }
+  /* Barra de ações acima da navegação de baixo (antes ficava escondida atrás dela) */
+  .composer { padding-bottom: 170px; }
+  .composer__actions {
+    left: 10px;
+    right: 10px;
+    bottom: 80px;
+    padding: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  }
+  .composer__actions .composer__btn { flex: 1 1 0; justify-content: center; min-height: 42px; }
+  .composer__actions .composer__feedback,
+  .composer__actions .composer__upload-bar { flex: 1 1 100%; max-width: none; }
   .dtpicker__popover { width: 280px; }
+
+  /* Topo: "Voltar" e o contexto numa linha, título embaixo (antes "Novo / post" quebrava) */
+  .composer__topbar { flex-wrap: wrap; gap: 8px 12px; }
+  .composer__topbar h1 { order: 3; flex: 1 1 100%; font-size: 1.35rem; }
 }
