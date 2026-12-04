@@ -2829,17 +2829,12 @@
   }
   .l-hm__price {
     margin-top: 18px;
-    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+    display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap;
     justify-content: center;
     color: #fff;
   }
-  .l-hm__price span { font-size: 0.9375rem; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
-  .l-hm__price strong {
-    font-size: 2rem; font-weight: 900; letter-spacing: -0.02em;
-    background: linear-gradient(135deg, #C4B5FD, #F472B6);
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
+  .l-hm__price span,
+  .l-hm__price strong { font-size: 0.9375rem; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
 
   .l-hm__ctas {
     width: 100%;
