@@ -2660,145 +2660,223 @@
 }
 
 /* ══════════════════════════════════════════════════════════
-   HERO NO CELULAR (≤768px) — título maior alinhado à
-   esquerda, CTAs em largura total, redes suportadas e um
-   atalho "Como funciona?" no lugar do mockup de desktop (que some).
-   Fora do celular esses elementos novos ficam escondidos.
+   HERO NO CELULAR (≤768px) — componente HeroMobile: título
+   centralizado, miniatura do criador de posts, preço e CTA.
+   O conteúdo de desktop (.l-hero__content) some nessa faixa.
    ══════════════════════════════════════════════════════════ */
-.l-hero__nets,
-.l-hero__how { display: none; }
+.l-hm { display: none; }
 
-@keyframes heroHowBounce {
-  0%, 100% { transform: translateY(-2px); }
-  50%      { transform: translateY(3px); }
-}
-
-@media (max-width: 768px) {
-  .l-hero {
-    padding-top: 72px !important;
-    padding-bottom: 48px;
-    background:
-      radial-gradient(120% 60% at 100% 0%, rgba(124, 95, 232, 0.35) 0%, transparent 60%),
-      linear-gradient(180deg, #0B0520 0%, #130826 55%, #0F0620 100%);
-  }
-  .l-hero .l-blob { filter: blur(70px); opacity: 0.55; }
-  .l-hero .l-blob--3 { display: none; }
-
-  .l-hero__inner {
-    padding-top: 32px !important;
-    padding-bottom: 0;
-    gap: 40px;
-    text-align: left;
-  }
-  .l-hero__content { align-items: flex-start; gap: 18px; }
-
-
-  .l-hero__title {
-    font-size: clamp(2.25rem, 10.5vw, 2.875rem);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
-  }
-  .l-hero__highlight {
-    background: linear-gradient(135deg, #A78BFA 0%, #7C5FE8 55%, #F472B6 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
-  .l-hero__sub {
-    font-size: 1rem;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.68);
-    max-width: 34ch;
-  }
-
-  .l-hero__ctas {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    margin-top: 6px;
-  }
-  .l-hero__ctas > .btn {
-    width: 100%;
-    height: 54px;
-    border-radius: 14px;
-    font-size: 1rem;
-    box-shadow: 0 12px 28px -10px rgba(79, 53, 232, 0.8);
-  }
-  .l-hero__link {
-    justify-content: center;
-    height: 50px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
-    font-size: 0.9375rem;
-  }
-  .l-hero__link:hover { gap: 5px; background: rgba(255, 255, 255, 0.09); }
-
-  .l-hero__nets {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.5);
-  }
-  .l-hero__nets > div { display: flex; gap: 12px; color: rgba(255, 255, 255, 0.72); }
-  .l-hero__nets svg { width: 16px; height: 16px; }
-
-  /* "Como funciona?" — rola até a seção de 3 passos */
-  .l-hero__how {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 18px;
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #fff;
-    text-decoration: none;
-    backdrop-filter: blur(10px);
-    transition: background 200ms, border-color 200ms;
-  }
-  .l-hero__how:active { background: rgba(255, 255, 255, 0.1); }
-  .l-hero__how-text { display: flex; flex-direction: column; gap: 2px; }
-  .l-hero__how-text strong { font-size: 1.0625rem; font-weight: 800; letter-spacing: -0.01em; }
-  .l-hero__how-text span { font-size: 0.8125rem; color: rgba(255, 255, 255, 0.6); }
-  .l-hero__how-arrow {
-    width: 42px; height: 42px; border-radius: 50%;
-    display: grid; place-items: center; flex-shrink: 0;
-    background: linear-gradient(135deg, #7C5FE8, #4F35E8);
-    font-size: 20px;
-    box-shadow: 0 8px 20px -8px rgba(79, 53, 232, 0.9);
-  }
-  .l-hero__how-arrow svg { animation: heroHowBounce 1.8s ease-in-out infinite; }
-
-  /* Não esconder o título dos passos atrás da navbar fixa */
-  #sobre { scroll-margin-top: 64px; }
-}
-
-@media (max-width: 380px) {
-  .l-hero__title { font-size: 2.125rem; }
-}
-
-/* Celular: o roxo do hero ocupa a tela inteira de entrada — o branco só
-   aparece ao rolar. O "Como funciona?" desce pro rodapé da primeira tela. */
 @media (max-width: 768px) {
   .l-hero {
     min-height: 100vh;
     min-height: 100svh;
     max-height: none;
-    padding-bottom: 28px;
+    padding-top: 64px !important;
+    padding-bottom: 40px;
+    background:
+      radial-gradient(90% 45% at 50% 42%, rgba(124, 95, 232, 0.38) 0%, transparent 70%),
+      linear-gradient(180deg, #0B0520 0%, #160A30 50%, #0F0620 100%);
   }
+  .l-hero .l-blob { filter: blur(70px); opacity: 0.45; }
+  .l-hero .l-blob--3 { display: none; }
   .l-hero__inner {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 32px;
+    display: block;
     min-height: 0;
     max-height: none;
+    padding-top: 28px !important;
+    padding-bottom: 0;
   }
-  /* Texto e CTAs centralizados no espaço livre; o atalho fica no rodapé */
-  .l-hero__content { margin-block: auto; }
+  .l-hero__content { display: none; }
+
+  .l-hm {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .l-hm__title {
+    font-size: clamp(1.75rem, 8.2vw, 2.125rem);
+    font-weight: 900;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    color: #fff;
+    max-width: 15ch;
+  }
+  .l-hm__title .l-hero__highlight {
+    background: linear-gradient(135deg, #A78BFA 0%, #7C5FE8 55%, #F472B6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  /* ── Miniatura do Composer ── */
+  .l-hm__mock {
+    position: relative;
+    width: 100%;
+    margin: 44px 0 34px;
+  }
+  .l-hm__nets {
+    position: absolute;
+    top: -26px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    background: #fff;
+    border-radius: 14px;
+    padding: 7px 10px 9px;
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.55);
+    display: flex; flex-direction: column; gap: 5px;
+    white-space: nowrap;
+  }
+  .l-hm__nets-label { font-size: 0.625rem; font-weight: 700; color: #64748B; text-align: left; }
+  .l-hm__nets-row { display: flex; gap: 5px; }
+  .l-hm__net {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center;
+    color: #fff; font-size: 12px;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(79, 53, 232, 0.35);
+  }
+
+  .l-hm__window {
+    display: grid;
+    grid-template-columns: 1fr 38%;
+    gap: 10px;
+    padding: 34px 10px 36px;
+    border-radius: 18px;
+    background: #F4F2FB;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.8), 0 0 0 6px rgba(255, 255, 255, 0.06);
+    text-align: left;
+  }
+  .l-hm__form { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .l-hm__label { font-size: 0.625rem; font-weight: 700; color: #475569; }
+  .l-hm__text {
+    background: #fff; border: 1px solid #E5E7EB; border-radius: 10px;
+    padding: 8px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .l-hm__text i { display: block; height: 5px; border-radius: 3px; background: #E2E8F0; }
+  .l-hm__ai {
+    margin-top: 3px; align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 0.5625rem; font-weight: 700; color: #4F35E8;
+    background: rgba(79, 53, 232, 0.1); border-radius: 999px; padding: 3px 7px;
+  }
+  .l-hm__media { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .l-hm__media span {
+    aspect-ratio: 1.3; border-radius: 9px;
+    border: 1.5px dashed #C7C2EE; background: #fff;
+    display: grid; place-items: center; color: #A5A0D6; font-size: 15px;
+  }
+  .l-hm__date {
+    display: flex; align-items: center; gap: 5px;
+    background: #fff; border: 1px solid #E5E7EB; border-radius: 9px;
+    padding: 6px 8px; font-size: 0.625rem; font-weight: 600; color: #334155;
+  }
+  .l-hm__date svg { color: #4F35E8; font-size: 12px; }
+
+  .l-hm__phone {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #111;
+    border: 3px solid #111;
+    min-height: 100%;
+  }
+  .l-hm__phone-img {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(60% 40% at 50% 38%, #FDE68A 0%, transparent 70%),
+      radial-gradient(70% 50% at 30% 80%, #F472B6 0%, transparent 70%),
+      linear-gradient(160deg, #7C5FE8 0%, #DB2777 60%, #F59E0B 100%);
+  }
+  .l-hm__phone-ui {
+    position: absolute; left: 8px; right: 22px; bottom: 10px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .l-hm__phone-avatar {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; border: 2px solid rgba(255, 255, 255, 0.6);
+  }
+  .l-hm__phone-ui i { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.85); }
+  .l-hm__phone-ui i:last-child { width: 60%; }
+  .l-hm__phone-like {
+    position: absolute; right: 6px; bottom: 30px;
+    color: #fff; font-size: 14px;
+  }
+
+  .l-hm__actions {
+    position: absolute;
+    left: 50%; bottom: -20px;
+    transform: translateX(-50%);
+    display: flex; gap: 8px;
+    white-space: nowrap;
+  }
+  .l-hm__btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 40px; padding: 0 14px;
+    border-radius: 11px;
+    font-size: 0.75rem; font-weight: 700;
+    box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.6);
+  }
+  .l-hm__btn--ghost { background: #fff; color: #4F35E8; }
+  .l-hm__btn--primary { background: #4F35E8; color: #fff; }
+
+  /* ── Texto, preço e CTA ── */
+  .l-hm__sub {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.7);
+    max-width: 36ch;
+  }
+  .l-hm__price {
+    margin-top: 18px;
+    display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+    justify-content: center;
+    color: #fff;
+  }
+  .l-hm__price span { font-size: 0.9375rem; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+  .l-hm__price strong {
+    font-size: 2rem; font-weight: 900; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #C4B5FD, #F472B6);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .l-hm__price em {
+    font-style: normal; font-size: 0.75rem; font-weight: 600;
+    color: #E9D5FF;
+    background: rgba(167, 139, 250, 0.16);
+    border: 1px solid rgba(167, 139, 250, 0.3);
+    border-radius: 999px; padding: 3px 10px;
+  }
+
+  .l-hm__ctas {
+    width: 100%;
+    margin-top: 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .l-hm__cta {
+    width: 100%; max-width: 320px; height: 54px;
+    border: 0; border-radius: 999px;
+    background: linear-gradient(135deg, #6D4CFF 0%, #4F35E8 100%);
+    color: #fff; font: inherit; font-size: 1rem; font-weight: 800;
+    letter-spacing: 0.01em;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 14px 30px -10px rgba(109, 76, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+  }
+  .l-hm__cta:active { transform: scale(0.98); }
+  .l-hm__links {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.875rem; color: rgba(255, 255, 255, 0.4);
+  }
+  .l-hm__links a {
+    display: inline-flex; align-items: center; gap: 4px;
+    color: rgba(255, 255, 255, 0.85); font-weight: 600; text-decoration: none;
+  }
+
+  #sobre { scroll-margin-top: 64px; }
+}
+
+@media (max-width: 360px) {
+  .l-hm__btn { padding: 0 10px; font-size: 0.6875rem; }
+  .l-hm__net { width: 22px; height: 22px; font-size: 10px; }
 }

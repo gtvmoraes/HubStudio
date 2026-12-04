@@ -230,9 +230,10 @@ openPostModal({ text: '...', networks: [...] })  // prefill opcional
 Para evitar inchaço do `Landing.jsx`, os sub-componentes e dados ficam separados:
 
 - `src/pages/Landing/Landing.jsx` — composição da página (apenas JSX das seções).
-- `src/pages/Landing/data.js` — `FEATURES`, `STEPS`, `PLANS`, `FAQS`, `MOCKUP_BARS`, `HERO_NETWORKS` (ícones do "Funciona com" do hero no celular), variants `fadeUp`.
+- `src/pages/Landing/data.js` — `FEATURES`, `STEPS`, `PLANS`, `FAQS`, `MOCKUP_BARS`, variants `fadeUp`.
 - `src/pages/Landing/components/`:
-  - `HeroMockup.jsx` — dashboard mockup + badges flutuantes do hero.
+  - `HeroMockup.jsx` — dashboard mockup + badges flutuantes do hero (desktop).
+  - `HeroMobile.jsx` — hero inteiro do celular (≤768px): título, miniatura do criador de posts, preço do plano grátis, CTA e atalho "Como funciona?" (rola até `#sobre`). Nessa faixa o `.l-hero__content` de desktop fica escondido.
   - `Counter.jsx` — contador animado dos stats.
   - `FaqItem.jsx` — item de FAQ com accordion.
   - `FeaturePreviews.jsx` — `FeatureCalendarPreview`, `FeatureChartPreview`, `FeatureHashtagsPreview`, `FeaturePlatformsPreview`.
