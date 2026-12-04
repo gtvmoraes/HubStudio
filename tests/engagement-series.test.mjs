@@ -1,15 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  parseBucketDate, trimLeadingEmpty, allowedGranularities, formatTick, buildEngagementSeries,
+  parseBucketDate, parseBucketParts, resolveDates, trimLeadingEmpty, allowedGranularities, formatTick, buildEngagementSeries,
 } from '../src/utils/engagementSeries.js'
 
 test('parses the date labels the backend sends', () => {
   assert.deepEqual(parseBucketDate('05/12/26'), new Date(2026, 11, 5))
   assert.deepEqual(parseBucketDate('05/12/2026'), new Date(2026, 11, 5))
   assert.deepEqual(parseBucketDate('2026-12-05'), new Date(2026, 11, 5))
-  assert.deepEqual(parseBucketDate('12/26'), new Date(2026, 11, 1))
+  assert.deepEqual(parseBucketDate('12/26', 'monthly'), new Date(2026, 11, 1))
+  assert.deepEqual(parseBucketDate('dez/26', 'monthly'), new Date(2026, 11, 1))
   assert.equal(parseBucketDate('Sem 49'), null)
+})
+
+test('"dd/MM" without a year is day/month, never month/year (bug: 01/08 became Jan 2008)', () => {
+  assert.deepEqual(parseBucketParts('01/08', 'daily'), { y: null, m: 7, d: 1 })
+  assert.deepEqual(parseBucketParts('25/10', 'weekly'), { y: null, m: 9, d: 25 })
+})
+
+test('missing years are filled backwards from today, crossing the new year', () => {
+  const now = new Date(2026, 11, 4, 12)
+  const dates = resolveDates(['28/12', '30/12', '02/01', '04/12'].map(l => parseBucketParts(l, 'daily')), now)
+  // série termina em 04/12 deste ano; 02/01 é deste ano; 30/12 e 28/12 do ano anterior
+  assert.deepEqual(dates, [new Date(2025, 11, 28), new Date(2025, 11, 30), new Date(2026, 0, 2), new Date(2026, 11, 4)])
+  // último ponto no futuro cai pro ano anterior
+  assert.deepEqual(resolveDates([parseBucketParts('25/12', 'daily')], now), [new Date(2025, 11, 25)])
+})
+
+test('the chart from the bug report now shows real recent dates', () => {
+  const now = new Date(2026, 11, 4, 12)
+  const rows = ['01/08', '01/09', '01/10', '01/11', '01/12'].map(date => ({ date, views: 10 }))
+  const series = buildEngagementSeries(rows, { period: '30d', granularity: 'daily', now })
+  assert.deepEqual(series.map(s => s.tick), ['01 ago', '01 set', '01 out', '01 nov', '01 dez'])
+  assert.equal(series[4].fullDate, '1 de dezembro de 2026')
 })
 
 test('"Geral" drops the years of empty buckets before the first activity', () => {

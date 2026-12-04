@@ -14,26 +14,70 @@ const GRANULARITIES_BY_PERIOD = {
 export const allowedGranularities = (period) =>
   GRANULARITIES_BY_PERIOD[period] || GRANULARITIES_BY_PERIOD.all
 
+const MONTH_BY_NAME = Object.fromEntries(MONTHS_SHORT.map((m, i) => [m, i]))
+const fullYear = (y) => (String(y).length === 2 ? 2000 + Number(y) : Number(y))
+
 /**
- * Rótulo do bucket → Date. O backend manda "dd/MM/yy"; aceita também
- * "dd/MM/yyyy", ISO ("2026-12-05…") e mês/ano ("12/26", "2026-12").
+ * Rótulo do bucket → { y, m, d } (m de 0 a 11; y = null quando o rótulo não
+ * traz o ano). Formatos que o backend usa:
+ *   "25/10"      dia/mês, sem ano (Diário/Semanal nos períodos curtos)
+ *   "12/11/23"   dia/mês/ano ("Geral"), também "12/11/2023"
+ *   "2026-12-05" ISO;  "2026-12", "12/26" ou "dez/26" = mês/ano (Mensal)
+ * "NN/NN" é ambíguo: só no Mensal vira mês/ano; nos outros é dia/mês.
  * Formato desconhecido → null (o gráfico mostra o rótulo cru).
  */
-export function parseBucketDate(label) {
-  if (label instanceof Date) return Number.isNaN(label.getTime()) ? null : label
-  const s = String(label ?? '').trim()
-  let m
-  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return new Date(+m[1], +m[2] - 1, +m[3])
-  if ((m = s.match(/^(\d{4})-(\d{2})$/))) return new Date(+m[1], +m[2] - 1, 1)
-  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/))) {
-    const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]
-    return new Date(y, +m[2] - 1, +m[1])
+export function parseBucketParts(label, granularity) {
+  if (label instanceof Date) {
+    return Number.isNaN(label.getTime()) ? null : { y: label.getFullYear(), m: label.getMonth(), d: label.getDate() }
   }
-  if ((m = s.match(/^(\d{1,2})\/(\d{2}|\d{4})$/))) {
-    const y = m[2].length === 2 ? 2000 + +m[2] : +m[2]
-    return new Date(y, +m[1] - 1, 1)
+  const s = String(label ?? '').trim().toLowerCase()
+  let x
+  if ((x = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return { y: +x[1], m: +x[2] - 1, d: +x[3] }
+  if ((x = s.match(/^(\d{4})-(\d{2})$/))) return { y: +x[1], m: +x[2] - 1, d: 1 }
+  if ((x = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/))) return { y: fullYear(x[3]), m: +x[2] - 1, d: +x[1] }
+  if ((x = s.match(/^(\d{1,2})\/(\d{2}|\d{4})$/)) && (granularity === 'monthly' || x[2].length === 4)) {
+    return { y: fullYear(x[2]), m: +x[1] - 1, d: 1 }
+  }
+  if ((x = s.match(/^(\d{1,2})\/(\d{1,2})$/))) return { y: null, m: +x[2] - 1, d: +x[1] }
+  if ((x = s.match(/^([a-zç]{3})[a-zç.]*[\s/-]*(\d{2}|\d{4})?$/)) && x[1] in MONTH_BY_NAME) {
+    return { y: x[2] ? fullYear(x[2]) : null, m: MONTH_BY_NAME[x[1]], d: 1 }
   }
   return null
+}
+
+const validParts = (p) => p && p.m >= 0 && p.m <= 11 && p.d >= 1 && p.d <= 31
+
+/**
+ * Completa o ano dos rótulos sem ano. A série termina no presente: o último
+ * ponto fica no ano atual (ou no anterior, se cairia no futuro) e, andando pra
+ * trás, o ano volta um sempre que a data "sobe" (ex.: 02/01 → 30/12).
+ */
+export function resolveDates(parts, now = new Date()) {
+  const out = new Array(parts.length).fill(null)
+  let next = null
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]
+    if (!validParts(p)) continue
+    let y = p.y
+    if (y == null) {
+      if (!next) {
+        y = now.getFullYear()
+        if (new Date(y, p.m, p.d) > now) y -= 1
+      } else {
+        y = next.getFullYear()
+        if (p.m > next.getMonth() || (p.m === next.getMonth() && p.d > next.getDate())) y -= 1
+      }
+    }
+    out[i] = new Date(y, p.m, p.d)
+    next = out[i]
+  }
+  return out
+}
+
+/** Um rótulo isolado → Date (null quando não dá pra saber o ano). */
+export function parseBucketDate(label, granularity) {
+  const p = parseBucketParts(label, granularity)
+  return validParts(p) && p.y != null ? new Date(p.y, p.m, p.d) : null
 }
 
 const isEmptyBucket = (d) =>
@@ -72,9 +116,9 @@ export function formatTooltipDate(date, granularity) {
  * Série pronta pro gráfico: corta os buckets vazios do começo em "Geral" e
  * adiciona os rótulos formatados (`tick`, `fullDate`).
  */
-export function buildEngagementSeries(rows, { period, granularity }) {
+export function buildEngagementSeries(rows, { period, granularity, now = new Date() }) {
   const list = period === 'all' ? trimLeadingEmpty(rows) : (Array.isArray(rows) ? rows : [])
-  const dates = list.map(d => parseBucketDate(d.date))
+  const dates = resolveDates(list.map(d => parseBucketParts(d.date, granularity)), now)
   const years = new Set(dates.filter(Boolean).map(d => d.getFullYear()))
   const multiYear = years.size > 1
   return list.map((d, i) => ({
