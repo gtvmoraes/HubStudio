@@ -273,15 +273,15 @@
   width: 100%;
   max-width: 489px;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #F6F5FB;
+  border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 18px;
   overflow: hidden;
+  /* os tamanhos internos (.l-dash, em `em`) seguem a largura do mockup */
+  container-type: inline-size;
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 40px 80px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 0 0 6px rgba(255, 255, 255, 0.06),
+    0 40px 80px rgba(0, 0, 0, 0.55);
 }
 
 .l-mockup__bar {
@@ -289,8 +289,8 @@
   align-items: center;
   gap: 10px;
   padding: 11px 16px;
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: #fff;
+  border-bottom: 1px solid #ECEAF5;
 }
 
 .l-mockup__dots {
@@ -307,87 +307,110 @@
 
 .l-mockup__title {
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.4);
+  color: #94A3B8;
   font-weight: 500;
 }
 
-.l-mockup__body {
-  padding: 22px;
-}
-
-.l-mockup__kpis {
+/* ── Miniatura do dashboard (HeroMockup) ─────────────────── */
+.l-dash {
+  font-size: 2.05cqw;           /* ≈10px num mockup de 489px; escala junto */
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 24px;
+  grid-template-columns: 4.4em 1fr;
+  color: #0F172A;
+  text-align: left;
+}
+.l-dash__side {
+  background: #fff;
+  border-right: 1px solid #ECEAF5;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0.9em;
+  padding: 1.2em 0;
+}
+.l-dash__logo {
+  width: 2.6em; height: 2.6em; border-radius: 0.8em;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #7C5FE8, #4F35E8);
+  color: #fff; font-weight: 900; font-size: 1em;
+  margin-bottom: 0.4em;
+}
+.l-dash__nav {
+  width: 2.6em; height: 2.6em; border-radius: 0.8em;
+  display: grid; place-items: center;
+  color: #94A3B8; font-size: 1.15em;
+}
+.l-dash__nav.is-active { background: #EDE8FF; color: #4F35E8; }
+
+.l-dash__main {
+  padding: 1.4em 1.5em 1.5em;
+  display: flex; flex-direction: column; gap: 1em;
+  min-width: 0;
+}
+.l-dash__head { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.l-dash__head strong { display: block; font-size: 1.35em; font-weight: 800; letter-spacing: -0.02em; }
+.l-dash__head span { font-size: 0.85em; color: #64748B; }
+.l-dash__head .l-dash__new {
+  display: inline-flex; align-items: center; gap: 0.35em;
+  background: #4F35E8; color: #fff;
+  font-size: 0.85em; font-weight: 700;
+  padding: 0.6em 1em; border-radius: 0.7em; white-space: nowrap;
+  box-shadow: 0 0.5em 1.2em -0.5em rgba(79, 53, 232, 0.8);
 }
 
-.l-mockup__kpi {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 14px 10px;
-  text-align: center;
+.l-dash__kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7em; }
+.l-dash__kpi {
+  background: #fff; border: 1px solid #ECEAF5; border-radius: 0.9em;
+  padding: 0.8em; display: flex; flex-direction: column; gap: 0.2em; min-width: 0;
 }
-
-.l-mockup__kpi strong {
-  display: block;
-  font-size: 1rem;
-  font-weight: 800;
-  color: #fff;
+.l-dash__kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3em; }
+.l-dash__kpi-icon {
+  width: 2em; height: 2em; border-radius: 0.6em;
+  display: grid; place-items: center;
+  background: #EDE8FF; color: #4F35E8; font-size: 0.95em;
 }
-
-.l-mockup__kpi span {
-  font-size: 0.6875rem;
-  color: rgba(255, 255, 255, 0.45);
+.l-dash__kpi-top em {
+  font-style: normal; font-size: 0.75em; font-weight: 700; color: #059669;
+  background: rgba(16, 185, 129, 0.12); padding: 0.15em 0.45em; border-radius: 999px;
 }
+.l-dash__kpi-label { font-size: 0.78em; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l-dash__kpi strong { font-size: 1.3em; font-weight: 800; letter-spacing: -0.02em; }
 
-.l-mockup__chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 5px;
-  height: 128px;
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 10px;
-  padding: 12px;
-  margin-bottom: 20px;
+.l-dash__card { background: #fff; border: 1px solid #ECEAF5; border-radius: 0.9em; padding: 0.9em 1em; }
+.l-dash__card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6em; }
+.l-dash__card-head strong { font-size: 0.95em; font-weight: 700; }
+.l-dash__seg { display: flex; background: #F1F0F7; border-radius: 0.5em; padding: 0.15em; }
+.l-dash__seg i { font-style: normal; font-size: 0.72em; padding: 0.25em 0.6em; border-radius: 0.4em; color: #64748B; }
+.l-dash__seg i.is-on { background: #fff; color: #4F35E8; font-weight: 700; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); }
+
+.l-dash__row { display: grid; grid-template-columns: 1fr 34%; gap: 0.7em; }
+.l-dash__chart svg { display: block; width: 100%; height: 7.5em; overflow: visible; }
+.l-dash__grid { stroke: #EEF0F5; stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+.l-dash__best { display: flex; flex-direction: column; gap: 0.25em; }
+.l-dash__best-label { display: inline-flex; align-items: center; gap: 0.35em; font-size: 0.78em; color: #64748B; font-weight: 600; }
+.l-dash__best strong { font-size: 1.3em; font-weight: 800; color: #4F35E8; letter-spacing: -0.02em; }
+.l-dash__hours { margin-top: auto; display: flex; align-items: flex-end; gap: 0.35em; height: 4.6em; }
+.l-dash__hours i {
+  flex: 1; border-radius: 0.35em 0.35em 0.15em 0.15em;
+  background: #DDD6FE; transform-origin: bottom;
 }
+.l-dash__hours i.is-top { background: linear-gradient(180deg, #7C5FE8, #4F35E8); }
 
-.l-mockup__bar-item {
-  flex: 1;
-  height: var(--h);
-  background: linear-gradient(180deg, #7C5FE8, #4F35E8);
-  border-radius: 4px 4px 0 0;
-  transform-origin: bottom;
+.l-dash__upcoming { padding-bottom: 0.5em; }
+.l-dash__post {
+  display: flex; align-items: center; gap: 0.7em;
+  padding: 0.45em 0; border-top: 1px solid #F1F0F7;
 }
-
-.l-mockup__days {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
+.l-dash__card-head + .l-dash__post { border-top: 0; }
+.l-dash__post-net {
+  width: 2em; height: 2em; border-radius: 0.6em; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--net) 12%, #fff); color: var(--net); font-size: 0.95em;
 }
-
-.l-mockup__day {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 7px;
-  padding: 5px 3px;
-  text-align: center;
-  font-size: 0.65rem;
-  color: rgba(255, 255, 255, 0.3);
-}
-
-.l-mockup__day.has-post {
-  background: rgba(79, 53, 232, 0.25);
-  border: 1px solid rgba(79, 53, 232, 0.4);
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.l-mockup__dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #7C5FE8;
-  margin: 4px auto 0;
+.l-dash__post i { display: block; height: 0.5em; border-radius: 0.3em; background: #E2E8F0; }
+.l-dash__post-time {
+  margin-left: auto; white-space: nowrap;
+  font-size: 0.75em; font-weight: 600; color: #4F35E8;
+  background: #EDE8FF; padding: 0.25em 0.6em; border-radius: 999px;
 }
 
 /* Floating badges */
@@ -1840,8 +1863,6 @@
   .l-hero__title { font-size: clamp(2.6rem, 4.4vw, 3.5rem); }
   .l-hero__sub   { font-size: 1rem; max-width: 440px; }
   .l-mockup { max-width: 504px; }
-  .l-mockup__body { padding: 22px; }
-  .l-mockup__chart { height: 128px; }
   .l-float--1 { left:  -2%; }
   .l-float--2 { right: -1%; }
   .l-float--3 { left:  -3%; }
@@ -1941,14 +1962,6 @@
   .l-mockup { max-width: 475px; }
   .l-mockup__bar { padding: 10px 15px; }
   .l-mockup__title { font-size: 0.75rem; }
-  .l-mockup__body { padding: 20px; }
-  .l-mockup__kpis { gap: 9px; margin-bottom: 17px; }
-  .l-mockup__kpi { padding: 11px 9px; }
-  .l-mockup__kpi strong { font-size: 0.9375rem; }
-  .l-mockup__kpi span { font-size: 0.6875rem; }
-  .l-mockup__chart { height: 122px; padding: 11px; margin-bottom: 17px; }
-  .l-mockup__days { gap: 5px; }
-  .l-mockup__day { padding: 4px 2px; font-size: 0.6rem; }
 
   /* Badges flutuantes menores */
   .l-float {
@@ -2168,14 +2181,6 @@
   }
   .l-mockup__bar { padding: 0.5rem 0.875rem; }
   .l-mockup__title { font-size: 0.6875rem; }
-  .l-mockup__body { padding: 1.125rem; }
-  .l-mockup__kpis { gap: 0.5rem; margin-bottom: 1rem; }
-  .l-mockup__kpi { padding: 0.625rem 0.5rem; }
-  .l-mockup__kpi strong { font-size: 0.875rem; }
-  .l-mockup__kpi span { font-size: 0.625rem; }
-  .l-mockup__chart { height: 6.5rem; padding: 0.625rem; margin-bottom: 1rem; }
-  .l-mockup__days { gap: 0.25rem; }
-  .l-mockup__day { padding: 0.25rem 0.125rem; font-size: 0.6rem; }
 
   /* Badges flutuantes */
   .l-float {
