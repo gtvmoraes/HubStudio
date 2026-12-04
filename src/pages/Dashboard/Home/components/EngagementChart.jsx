@@ -9,6 +9,12 @@ import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber
 import { allowedGranularities, buildEngagementSeries } from '../../../../utils/engagementSeries'
 import { formatNumber } from '../../../../utils/number'
 
+// Onde cada agrupamento passa a existir no filtro de período do topo
+const UNLOCK_HINT = {
+  weekly:  'Semanal aparece a partir de "Este mês" no período do topo',
+  monthly: 'Mensal aparece em "Geral" no período do topo',
+}
+
 const GRANULARITIES = [
   { label: 'Diário',  value: 'daily' },
   { label: 'Semanal', value: 'weekly' },
@@ -98,7 +104,8 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
               key={g.value}
               type="button"
               disabled={disabled}
-              title={disabled ? 'Escolha um período maior no topo para ver assim' : undefined}
+              title={disabled ? UNLOCK_HINT[g.value] : undefined}
+              aria-label={disabled ? `${g.label} — ${UNLOCK_HINT[g.value]}` : undefined}
               className={`chart-card__period-btn ${granularity === g.value ? 'chart-card__period-btn--active' : ''}`}
               onClick={() => onGranularityChange(g.value)}
             >

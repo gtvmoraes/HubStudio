@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { FaInstagram, FaTiktok, FaYoutube, FaFacebook, FaLinkedin } from 'react-icons/fa'
 import { LuCopy, LuExternalLink, LuCalendarX, LuRotateCcw, LuRepeat } from 'react-icons/lu'
@@ -6,6 +7,11 @@ import { networkColor, STATUS_META } from '../../../../services/posts'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import PostMenu from './PostMenu'
 import { SkeletonList } from './CardSkeleton'
+
+// Card "Agendamentos": junta o que antes eram dois cards (Próximos agendamentos
+// e Últimos posts agendados) em abas. Os dados vêm de getScheduleOverview()
+// (uma chamada só): `upcoming` = agendados por ordem de saída; `recent` = os
+// que entraram na fila por último, inclusive os que já publicaram ou falharam.
 
 const NET_ICONS = {
   instagram: FaInstagram,
@@ -37,7 +43,19 @@ export const timeAgo = (iso, now = new Date()) => {
   return `em ${d.toLocaleDateString('pt-BR')}`
 }
 
-// Ação principal da linha conforme o status: o que acontece com o post agora
+// Quanto falta, em dias do calendário: "Hoje", "Amanhã", "em 3 dias";
+// data já passada (o job ainda não publicou) = "Atrasado"
+export const countdown = (iso, now = new Date()) => {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  if (d < now) return 'Atrasado'
+  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate())
+  const days = Math.round((startOf(d) - startOf(now)) / 86400000)
+  if (days === 0) return 'Hoje'
+  if (days === 1) return 'Amanhã'
+  return `em ${days} dias`
+}
+
 const PUBLISH_VERB = {
   scheduled:  'Publica',
   processing: 'Publicando desde',
@@ -46,10 +64,25 @@ const PUBLISH_VERB = {
   failed:     'Falhou em',
 }
 
-export default function LastScheduledCard({
-  posts, onSeeAll, onSchedule, onDuplicate, onCancel, onRetry, perms,
+const TABS = [
+  { id: 'upcoming', label: 'Próximos' },
+  { id: 'recent',   label: 'Recentes' },
+]
+
+const tint = (color) => ({ background: `color-mix(in srgb, ${color} 14%, transparent)`, color })
+
+export default function SchedulesCard({
+  data, onSeeAll, onSchedule, onDuplicate, onCancel, onRetry, perms,
 }) {
   const { theme } = useTheme()
+  const [choice, setChoice] = useState(null)
+
+  const loading = data === undefined
+  const upcoming = data?.upcoming ?? []
+  const recent = data?.recent ?? []
+  // Sem escolha do usuário, abre em Próximos — ou em Recentes se não há nada pra frente
+  const tab = choice ?? (!loading && upcoming.length === 0 && recent.length > 0 ? 'recent' : 'upcoming')
+  const posts = tab === 'upcoming' ? upcoming : recent
 
   const actionsFor = (post) => {
     const p = perms(post)
@@ -67,30 +100,54 @@ export default function LastScheduledCard({
       variants={fadeUp} initial="hidden" animate="visible" custom={3}
     >
       <div className="chart-card__header">
-        <h3>Últimos posts agendados</h3>
-        {posts?.length > 0 && (
+        <h3>Agendamentos</h3>
+        {(upcoming.length > 0 || recent.length > 0) && (
           <button type="button" className="chart-card__link" onClick={onSeeAll}>Ver todos</button>
         )}
       </div>
 
-      <div className="recent-posts">
-        {posts === undefined && <SkeletonList rows={4} />}
+      <div className="schedules__tabs" role="tablist" aria-label="Agendamentos">
+        {TABS.map(t => {
+          const count = t.id === 'upcoming' ? upcoming.length : null
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={`schedules__tab${tab === t.id ? ' is-active' : ''}`}
+              onClick={() => setChoice(t.id)}
+            >
+              {t.label}
+              {count > 0 && <span className="schedules__count">{count}</span>}
+            </button>
+          )
+        })}
+      </div>
 
-        {posts && posts.length === 0 && (
+      <div className="recent-posts" role="tabpanel">
+        {loading && <SkeletonList rows={4} />}
+
+        {!loading && posts.length === 0 && (
           <div className="last-scheduled__empty">
-            <p>Você ainda não agendou nenhum post.</p>
+            <p>
+              {tab === 'upcoming'
+                ? 'Nada agendado pra frente.'
+                : 'Você ainda não agendou nenhum post.'}
+            </p>
             {onSchedule && (
               <button type="button" className="chart-card__link" onClick={() => onSchedule()}>
-                Agendar o primeiro
+                {tab === 'upcoming' && recent.length > 0 ? 'Agendar um post' : 'Agendar o primeiro'}
               </button>
             )}
           </div>
         )}
 
-        {(posts || []).map((post) => {
+        {!loading && posts.map((post) => {
           const meta = STATUS_META[post.status] || STATUS_META.scheduled
           // o roxo #4F35E8 some no modo escuro — usa o token que clareia
-          const badgeColor = post.status === 'scheduled' ? 'var(--color-primary)' : meta.color
+          const statusColor = post.status === 'scheduled' ? 'var(--color-primary)' : meta.color
+          const due = tab === 'upcoming' ? countdown(post.publishAt) : null
           const main = post.networks[0]
           const Icon = NET_ICONS[main] ?? NET_ICONS.instagram
           const color = networkColor(main, theme)
@@ -104,17 +161,18 @@ export default function LastScheduledCard({
               <div className="recent-post__info">
                 <p title={post.title}>{post.title}</p>
                 <div className="last-scheduled__meta">
+                  {/* Próximos: quanto falta · Recentes: em que pé está */}
                   <span
                     className="recent-post__badge"
-                    style={{ background: `color-mix(in srgb, ${badgeColor} 14%, transparent)`, color: badgeColor }}
+                    style={tint(due === 'Atrasado' ? 'var(--color-warning)' : statusColor)}
                   >
-                    {meta.label}
+                    {due ?? meta.label}
                   </span>
                   <span title={`${PUBLISH_VERB[post.status] || 'Publica'} ${fmtWhen(post.publishAt)}`}>
                     {fmtWhen(post.publishAt)}
                     {post.recurrence && <LuRepeat size={10} className="last-scheduled__repeat" aria-label="Recorrente" />}
                   </span>
-                  {post.scheduledAt && (
+                  {tab === 'recent' && post.scheduledAt && (
                     <span className="last-scheduled__ago" title="Quando entrou na fila">
                       · {timeAgo(post.scheduledAt)}
                     </span>

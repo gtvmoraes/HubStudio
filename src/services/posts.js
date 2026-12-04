@@ -63,25 +63,39 @@ export const pickLastScheduled = (posts, limit = 5) =>
     .filter(p => SCHEDULED_FLOW_STATUSES.includes(p.status) && (p.scheduledFor || p.publishedAt))
     .sort((a, b) => timeOf(scheduledAtOf(b)) - timeOf(scheduledAtOf(a)))
     .slice(0, limit)
-    .map(p => ({
-      id: p.id,
-      title: p.title || (p.content ? p.content.slice(0, 80) : '') || 'Sem título',
-      networks: p.networks?.length ? p.networks : ['instagram'],
-      status: p.status,
-      // quando sai (agendado) ou saiu (publicado/falhou)
-      publishAt: p.publishedAt || p.scheduledFor,
-      scheduledAt: scheduledAtOf(p),
-      author: p.author,
-      recurrence: p.recurrence || null,
-    }))
+    .map(toScheduleItem)
 
-export const getLastScheduledPosts = async (companyId = null) => {
+// Formato único das linhas do card "Agendamentos" (abas Próximos e Recentes)
+const toScheduleItem = (p) => ({
+  id: p.id,
+  title: p.title || (p.content ? p.content.slice(0, 80) : '') || 'Sem título',
+  networks: p.networks?.length ? p.networks : ['instagram'],
+  status: p.status,
+  // quando sai (agendado) ou saiu (publicado/falhou)
+  publishAt: p.publishedAt || p.scheduledFor,
+  scheduledAt: scheduledAtOf(p),
+  author: p.author,
+  recurrence: p.recurrence || null,
+})
+
+// Aba "Próximos": agendados que ainda vão sair, do mais próximo pro mais distante.
+// Um agendado com data já passada (o job ainda não rodou) entra também, no topo.
+export const pickUpcoming = (posts, limit = 5) =>
+  (Array.isArray(posts) ? posts : [])
+    .filter(p => p.status === 'scheduled' && p.scheduledFor && timeOf(p.scheduledFor) > 0)
+    .sort((a, b) => timeOf(a.scheduledFor) - timeOf(b.scheduledFor))
+    .slice(0, limit)
+    .map(toScheduleItem)
+
+// Uma chamada só pras duas abas do card "Agendamentos"
+export const getScheduleOverview = async (companyId = null) => {
   const token = localStorage.getItem('hs-token')
-  if (!token) return []
+  if (!token) return { upcoming: [], recent: [] }
   try {
-    return pickLastScheduled(await getAllPosts(companyId))
+    const posts = await getAllPosts(companyId)
+    return { upcoming: pickUpcoming(posts), recent: pickLastScheduled(posts) }
   } catch {
-    return []
+    return { upcoming: [], recent: [] }
   }
 }
 
@@ -117,31 +131,6 @@ export const getCalendarMarkers = async (companyId = null) => {
   return map
 }
 
-
-export const getUpcomingPosts = async (companyId = null) => {
-  const posts = await getAllPosts(companyId)
-  const now = new Date()
-  const scheduled = posts
-    .filter(p => p.status === 'scheduled' && p.scheduledFor)
-    .sort((a, b) => new Date(a.scheduledFor) - new Date(b.scheduledFor))
-    .slice(0, 5)
-  if (!scheduled.length) return []
-  return scheduled.map(p => {
-    const d = new Date(p.scheduledFor)
-    const diffDays = Math.ceil((d - now) / 86400000)
-    const countdown = diffDays <= 0 ? 'Hoje'
-      : diffDays === 1 ? 'Amanhã'
-      : `em ${diffDays} dias`
-    return {
-      id: p.id,
-      title: p.title || p.content?.slice(0, 50) || '(sem título)',
-      network: p.networks?.[0] ?? 'instagram',
-      date: d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }),
-      time: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      countdown,
-    }
-  })
-}
 
 export const getAllPosts = async (companyId) => {
   const token = localStorage.getItem('hs-token')

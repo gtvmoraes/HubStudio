@@ -42,7 +42,7 @@ test('caps at five and survives missing dates and titles', async () => {
 })
 
 test('"agendado há" reads naturally', async () => {
-  const { timeAgo } = await bundle('src/pages/Dashboard/Home/components/LastScheduledCard.jsx')
+  const { timeAgo } = await bundle('src/pages/Dashboard/Home/components/SchedulesCard.jsx')
   const now = new Date('2026-12-04T12:00:00Z')
   assert.equal(timeAgo('2026-12-04T11:59:40Z', now), 'agora')
   assert.equal(timeAgo('2026-12-04T11:15:00Z', now), 'há 45 min')
@@ -50,4 +50,25 @@ test('"agendado há" reads naturally', async () => {
   assert.equal(timeAgo('2026-12-03T10:00:00Z', now), 'há 1 dia')
   assert.equal(timeAgo('2026-11-30T10:00:00Z', now), 'há 4 dias')
   assert.equal(timeAgo('nada', now), '')
+})
+
+test('"Próximos" lists only scheduled posts, soonest first', async () => {
+  const { pickUpcoming } = await bundle('src/services/posts.js')
+  const list = pickUpcoming([
+    post('later', 'scheduled', { scheduledFor: '2026-12-20T10:00:00' }),
+    post('soon', 'scheduled', { scheduledFor: '2026-12-05T09:00:00' }),
+    post('done', 'published', { scheduledFor: '2026-12-01T09:00:00' }),
+    post('draft', 'draft', { scheduledFor: '2026-12-06T09:00:00' }),
+    post('nodate', 'scheduled', { scheduledFor: null }),
+  ])
+  assert.deepEqual(list.map(p => p.id), ['soon', 'later'])
+})
+
+test('countdown reads in calendar days and flags late posts', async () => {
+  const { countdown } = await bundle('src/pages/Dashboard/Home/components/SchedulesCard.jsx')
+  const now = new Date(2026, 11, 4, 22, 0)
+  assert.equal(countdown(new Date(2026, 11, 4, 23, 30).toISOString(), now), 'Hoje')
+  assert.equal(countdown(new Date(2026, 11, 5, 0, 30).toISOString(), now), 'Amanhã')
+  assert.equal(countdown(new Date(2026, 11, 8, 9, 0).toISOString(), now), 'em 4 dias')
+  assert.equal(countdown(new Date(2026, 11, 4, 21, 0).toISOString(), now), 'Atrasado')
 })

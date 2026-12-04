@@ -207,11 +207,9 @@ autor, numa nova data, ou publicando agora se a data passou) e rejeita com motiv
 - `AIInsightsBar.jsx` — barra de insights da IA no topo do dashboard.
 - `AISuggestionsCard.jsx` — sugestões da IA (gerar/copiar).
 - `AccountScoreCard.jsx` — nota/score geral da conta.
-- `UpcomingPosts.jsx` — fila dos próximos agendamentos (cores via `networkColor`).
 - `ActivityFeed.jsx` — feed de atividade recente.
-- `LastScheduledCard.jsx` — "Últimos posts agendados": os 5 posts que entraram na fila mais recentemente (agendado/publicando/publicado/parcial/falhou; ordem por `reviewedAt`→`submittedAt`→`createdAt`, via `getLastScheduledPosts`/`pickLastScheduled` em `posts.js`). Ações reais no `PostMenu`: ver em Posts, duplicar (abre `/dashboard/posts/novo?duplicar=<id>`), tentar de novo e cancelar agendamento, conforme status e permissão.
+- `SchedulesCard.jsx` — card "Agendamentos" (bloco `upcoming`) com abas **Próximos** (agendados por ordem de saída, com "Hoje/Amanhã/em N dias/Atrasado") e **Recentes** (os 5 que entraram na fila por último, inclusive publicados/falhos; ordem por `reviewedAt`→`submittedAt`→`createdAt`). Dados de `getScheduleOverview()` em `posts.js` (uma chamada; `pickUpcoming`/`pickLastScheduled`). Ações reais no `PostMenu`: ver em Posts, duplicar (`/dashboard/posts/novo?duplicar=<id>`), tentar de novo e cancelar agendamento, conforme status e permissão.
 - `PostMenu.jsx` — dropdown de ações de um post; recebe `actions` (`[{ id, label, Icon, onClick, danger }]`).
-- `ScheduleCTA.jsx` — banner CTA que abre o `PostModal`.
 - `MiniCalendar.jsx` — calendário com navegação entre meses e 3 status (agendado/publicado/rascunho).
 
 ### Acesso ao PostModal pelas páginas filhas

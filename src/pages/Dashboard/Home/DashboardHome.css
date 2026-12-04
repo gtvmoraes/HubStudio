@@ -944,21 +944,6 @@
   font-weight: 500;
 }
 
-/* Schedule CTA */
-.schedule-cta {
-  background: linear-gradient(135deg, var(--color-primary-light) 0%, #EDE8FF 100%);
-  border: 1px solid var(--color-primary-light);
-  border-radius: var(--radius-lg);
-  padding: 20px 24px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
-}
-.schedule-cta__icon { color: var(--color-primary); flex-shrink: 0; }
-.schedule-cta__text { flex: 1; min-width: 0; }
-.schedule-cta strong { display: block; font-size: var(--font-size-base); font-weight: 700; color: var(--color-primary); }
-.schedule-cta p { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-top: 4px; }
 
 /* Mini Calendar */
 /* Título do card centralizado */
@@ -1233,6 +1218,47 @@
   background: var(--color-card-bg, var(--color-bg));
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
+}
+.schedules__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: var(--color-bg-tertiary);
+}
+.schedules__tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.schedules__tab:hover { color: var(--color-text); }
+.schedules__tab.is-active {
+  background: var(--color-card-bg, var(--color-bg));
+  color: var(--color-primary);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+.schedules__count {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.5;
 }
 .last-scheduled .recent-post { align-items: center; }
 .last-scheduled__meta {
@@ -2090,46 +2116,6 @@
 .goal__fill { height: 100%; border-radius: 999px; }
 .goal__values { font-size: 0.7rem; color: var(--color-text-muted); }
 
-/* ─── Próximos agendamentos ─── */
-.upcoming__list { display: flex; flex-direction: column; gap: 4px; }
-.upcoming__item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color-border-light);
-}
-.upcoming__item:last-child { border-bottom: none; }
-.upcoming__icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.upcoming__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.upcoming__title {
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.upcoming__when { font-size: 0.65rem; color: var(--color-text-muted); }
-.upcoming__countdown {
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--color-primary);
-  background: var(--color-primary-muted);
-  padding: 4px 9px;
-  border-radius: var(--radius-full);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 /* ─── Atividade recente ─── */
 .activity__list { display: flex; flex-direction: column; }
 .activity__item {
@@ -2272,28 +2258,6 @@
   box-shadow: none;
 }
 
-/* CTA "pronto pra agendar" — ícone e título em roxo-vivo */
-[data-theme='dark'] .schedule-cta__icon,
-[data-theme='dark'] .schedule-cta strong {
-  color: color-mix(in srgb, var(--color-primary-solid) 58%, #fff);
-}
-
-[data-theme='dark'] .schedule-cta {
-  background:
-    linear-gradient(135deg,
-      color-mix(in srgb, var(--color-primary-solid) 18%, var(--color-bg-tertiary)),
-      rgba(21,27,46,0.94));
-  border-color: color-mix(in srgb, var(--color-primary-solid) 24%, var(--color-border));
-}
-
-[data-theme='dark'] .schedule-cta strong {
-  color: #F9FAFB;
-}
-
-[data-theme='dark'] .schedule-cta p {
-  color: var(--color-text-secondary);
-}
-
 @media (max-width: 1200px) {
   /* Colunas empilham (esquerda e depois direita), cada uma full-width */
   .dash-home__grid { grid-template-columns: minmax(0, 1fr); }
@@ -2351,7 +2315,6 @@
   .dash-home__kpis,
   .chart-card,
   .net-compare,
-  .schedule-cta,
   .recharts-responsive-container,
   .recharts-wrapper {
     width: 100%;
@@ -2409,14 +2372,12 @@
     border-radius: 18px;
   }
 
-  .net-compare,
-  .schedule-cta {
+  .net-compare {
     border-radius: 18px;
   }
 
   .chart-card__header,
   .net-compare__header,
-  .schedule-cta,
   .best-time__featured,
   .notif {
     align-items: flex-start;
@@ -2481,7 +2442,6 @@
   }
 
   .ai-suggestion__btn,
-  .schedule-cta button,
   .best-time__cta,
   .notif__cta {
     width: 100%;

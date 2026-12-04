@@ -11,7 +11,7 @@ import {
   refreshFollowers,
 } from '../../../services/analytics'
 import {
-  getTopPosts, getLastScheduledPosts, getCalendarMarkers, getUpcomingPosts,
+  getTopPosts, getScheduleOverview, getCalendarMarkers,
   cancelPost, retryPost,
   refreshAllMetrics,
 } from '../../../services/posts'
@@ -28,14 +28,12 @@ import EngagementChart from './components/EngagementChart'
 import NetworkComparison from './components/NetworkComparison'
 import ContentReachCard from './components/ContentReachCard'
 import TopPostsCard from './components/TopPostsCard'
-import ScheduleCTA from './components/ScheduleCTA'
 import MiniCalendar from './components/MiniCalendar'
 import AccountScoreCard from './components/AccountScoreCard'
 import FollowersCard from './components/FollowersCard'
 import AISuggestionsCard from './components/AISuggestionsCard'
-import LastScheduledCard from './components/LastScheduledCard'
+import SchedulesCard from './components/SchedulesCard'
 import { showToast } from '../../../components/Toast'
-import UpcomingPosts from './components/UpcomingPosts'
 import ActivityFeed from './components/ActivityFeed'
 
 import { allowedGranularities } from '../../../utils/engagementSeries'
@@ -43,8 +41,10 @@ import './DashboardHome.css'
 
 // Ordem padrão dos blocos em cada coluna. Cada id é renderizado pelo registry
 // abaixo. Persistido no localStorage para o usuário montar o dashboard à vontade.
-const LEFT_DEFAULT  = ['kpis', 'followersTotal', 'insights', 'charts', 'audience', 'networks', 'bottom', 'cta']
-const RIGHT_DEFAULT = ['calendar', 'upcoming', 'activity', 'suggestions', 'recent']
+const LEFT_DEFAULT  = ['kpis', 'followersTotal', 'insights', 'charts', 'audience', 'networks', 'bottom']
+// 'upcoming' é o card Agendamentos (Próximos + Recentes); o antigo 'recent' e o
+// banner 'cta' saíram — o loadOrder descarta esses ids de layouts salvos.
+const RIGHT_DEFAULT = ['calendar', 'upcoming', 'activity', 'suggestions']
 
 // Reconcilia a ordem salva com a padrão: mantém o que o usuário ordenou,
 // descarta ids inexistentes e acrescenta blocos novos no fim (à prova de futuro).
@@ -94,12 +94,12 @@ export default function DashboardHome() {
   // uma única rede (sem detalhamento por rede pra mostrar).
   const [followerGrowth, setFollowerGrowth] = useState(undefined)
   const [topPosts, setTopPosts] = useState(undefined)
-  const [lastScheduled, setLastScheduled] = useState(undefined)
+  // { upcoming, recent } do card Agendamentos
+  const [schedules, setSchedules] = useState(undefined)
   const [calendarMarkers, setCalendarMarkers] = useState({})
   const [aiInsights, setAiInsights] = useState([])
   const [socialAccountState, setSocialAccountState] = useState({ companyId: undefined, hasAccounts: null })
   const hasSocialAccounts = socialAccountState.companyId === companyId ? socialAccountState.hasAccounts : null
-  const [upcomingPosts, setUpcomingPosts] = useState(undefined)
   const [activity, setActivity] = useState(undefined)
 
   const [period, setPeriod] = useState('all')
@@ -128,20 +128,18 @@ export default function DashboardHome() {
   const loadStaticData = () => Promise.all([
     getAudience(companyId),
     getAccountScore(companyId),
-    getLastScheduledPosts(companyId),
+    getScheduleOverview(companyId),
     getCalendarMarkers(companyId),
-    getUpcomingPosts(companyId),
     getActivityFeed(companyId),
   ]).then(([
     audienceRes, accountScoreRes,
-    lastScheduledRes, markersRes,
-    upcomingRes, activityRes,
+    schedulesRes, markersRes,
+    activityRes,
   ]) => {
     setAudience(audienceRes)
     setAccountScore(accountScoreRes)
-    setLastScheduled(lastScheduledRes)
+    setSchedules(schedulesRes)
     setCalendarMarkers(markersRes)
-    setUpcomingPosts(upcomingRes)
     setActivity(activityRes)
   })
 
@@ -266,9 +264,9 @@ export default function DashboardHome() {
   // ferramenta de IA correspondente pronta, em vez de só navegar pra lista.
   const handleAiAction = (intent) => openComposer(intent)
 
-  // ─── Últimos posts agendados: ações reais (mesmas regras da página Posts) ───
+  // ─── Card Agendamentos: ações reais (mesmas regras da página Posts) ───
   const isAuthor = (post) => activeContext.personal || post.author?.id === user?.id
-  const lastScheduledPerms = (post) => ({
+  const schedulePerms = (post) => ({
     canDuplicate: can('createPost'),
     canCancel:    post.status === 'scheduled' && (isAuthor(post) || can('scheduleDirectly')),
     canRetry:     ['failed', 'partial'].includes(post.status) && can('scheduleDirectly'),
@@ -339,7 +337,6 @@ export default function DashboardHome() {
         <TopPostsCard posts={topPosts} />
       </div>
     ),
-    cta: <ScheduleCTA onSchedule={openComposer} />,
   }
 
   const RIGHT_BLOCKS = {
@@ -355,23 +352,22 @@ export default function DashboardHome() {
         />
       </motion.div>
     ),
-    upcoming: <UpcomingPosts posts={upcomingPosts} onSeeAll={() => navigate('/dashboard/posts')} />,
-    activity: <ActivityFeed items={activity} />,
-    suggestions: (
-      <AISuggestionsCard
-        topPosts={topPosts}
-        onAction={handleAiAction}
-      />
-    ),
-    recent: (
-      <LastScheduledCard
-        posts={lastScheduled}
-        perms={lastScheduledPerms}
+    upcoming: (
+      <SchedulesCard
+        data={schedules}
+        perms={schedulePerms}
         onSeeAll={() => navigate('/dashboard/posts')}
         onSchedule={openComposer}
         onDuplicate={duplicatePost}
         onCancel={cancelScheduled}
         onRetry={retryScheduled}
+      />
+    ),
+    activity: <ActivityFeed items={activity} />,
+    suggestions: (
+      <AISuggestionsCard
+        topPosts={topPosts}
+        onAction={handleAiAction}
       />
     ),
   }
