@@ -2660,12 +2660,11 @@
 }
 
 /* ══════════════════════════════════════════════════════════
-   HERO NO CELULAR (≤768px) — selo, título maior alinhado à
+   HERO NO CELULAR (≤768px) — título maior alinhado à
    esquerda, CTAs em largura total, redes suportadas e um
    cartão-preview no lugar do mockup de desktop (que some).
    Fora do celular esses elementos novos ficam escondidos.
    ══════════════════════════════════════════════════════════ */
-.l-hero__eyebrow,
 .l-hero__nets,
 .l-hero-m { display: none; }
 
@@ -2688,17 +2687,6 @@
   }
   .l-hero__content { align-items: flex-start; gap: 18px; }
 
-  .l-hero__eyebrow {
-    display: inline-flex;
-    font-size: 0.75rem;
-    padding: 6px 12px;
-    letter-spacing: 0.01em;
-  }
-  .l-hero__eyebrow-dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: #34D399;
-    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
-  }
 
   .l-hero__title {
     font-size: clamp(2.25rem, 10.5vw, 2.875rem);

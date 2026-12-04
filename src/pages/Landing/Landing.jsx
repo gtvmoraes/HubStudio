@@ -58,10 +58,6 @@ export default function Landing() {
             animate="visible"
             variants={{ visible: { transition: { staggerChildren: 0.09 } } }}
           >
-            <motion.span variants={fadeUp} className="l-badge l-badge--glass l-hero__eyebrow">
-              <span className="l-hero__eyebrow-dot" /> Agendamento, métricas e IA
-            </motion.span>
-
             <motion.h1 variants={fadeUp} className="l-hero__title">
               Suas redes sociais<br />
               <span className="l-hero__highlight">simplificadas.</span>
