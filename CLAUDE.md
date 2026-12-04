@@ -232,7 +232,7 @@ Para evitar inchaço do `Landing.jsx`, os sub-componentes e dados ficam separado
 - `src/pages/Landing/Landing.jsx` — composição da página (apenas JSX das seções).
 - `src/pages/Landing/data.js` — `FEATURES`, `STEPS`, `PLANS`, `FAQS`, variants `fadeUp`.
 - `src/pages/Landing/components/`:
-  - `HeroMockup.jsx` — miniatura clara do dashboard real (sidebar, KPIs, gráfico de engajamento, melhor horário, próximos posts) + 3 badges flutuantes do hero (desktop). Escala por container query (`.l-dash` em `em`).
+  - `HeroMockup.jsx` — miniatura do dashboard real em modo escuro e formato paisagem (sidebar, KPIs, gráfico de engajamento, melhor horário, próximos posts em linha) + 3 badges flutuantes do hero (desktop). Escala por container query (`.l-dash` em `em`).
   - `HeroMobile.jsx` — hero inteiro do celular (≤768px): título, miniatura do criador de posts, preço do plano grátis, CTA e atalho "Como funciona?" (rola até `#sobre`). Nessa faixa o `.l-hero__content` de desktop fica escondido.
   - `Counter.jsx` — contador animado dos stats.
   - `FaqItem.jsx` — item de FAQ com accordion.

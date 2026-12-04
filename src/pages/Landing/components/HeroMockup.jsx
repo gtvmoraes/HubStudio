@@ -5,8 +5,9 @@ import {
 } from 'react-icons/lu'
 import { FaInstagram, FaTiktok, FaYoutube } from 'react-icons/fa'
 
-// Miniatura do dashboard real (tema claro, mesma estrutura do /dashboard):
-// barra lateral, KPIs, gráfico de engajamento, melhor horário e próximos posts.
+// Miniatura do dashboard real (tema escuro, mesma estrutura do /dashboard):
+// barra lateral, KPIs, gráfico de engajamento, melhor horário e próximos posts
+// (estes em linha, pra janela ficar mais larga do que alta).
 // Tudo em `em` a partir do font-size do .l-dash (que segue a largura do
 // mockup via container query), então escala junto em qualquer breakpoint.
 
@@ -30,9 +31,9 @@ const area = `${line} L${W},${H} L0,${H} Z`
 const HOURS = [35, 50, 42, 70, 100, 60]
 
 const UPCOMING = [
-  { Icon: FaInstagram, color: '#E1306C', time: 'Hoje · 18:00', w: '78%' },
-  { Icon: FaTiktok, color: '#111', time: 'Amanhã · 09:00', w: '62%' },
-  { Icon: FaYoutube, color: '#FF0000', time: 'Sex · 12:30', w: '70%' },
+  { Icon: FaInstagram, color: '#E1306C', label: 'Reels', time: 'Hoje · 18:00' },
+  { Icon: FaTiktok, color: '#F8FAFC', label: 'Vídeo', time: 'Amanhã · 09:00' },
+  { Icon: FaYoutube, color: '#FF3B3B', label: 'Short', time: 'Sex · 12:30' },
 ]
 
 export default function HeroMockup() {
@@ -92,8 +93,8 @@ export default function HeroMockup() {
                 <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="l-dash-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#4F35E8" stopOpacity="0.28" />
-                      <stop offset="100%" stopColor="#4F35E8" stopOpacity="0" />
+                      <stop offset="0%" stopColor="#7C5FE8" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#7C5FE8" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   {[0.25, 0.5, 0.75].map(f => (
@@ -103,7 +104,7 @@ export default function HeroMockup() {
                   <motion.path
                     d={line}
                     fill="none"
-                    stroke="#4F35E8"
+                    stroke="#9E8CFF"
                     strokeWidth="2"
                     vectorEffect="non-scaling-stroke"
                     initial={{ pathLength: 0 }}
@@ -131,13 +132,14 @@ export default function HeroMockup() {
               </div>
             </div>
 
-            <div className="l-dash__card l-dash__upcoming">
-              <div className="l-dash__card-head"><strong>Próximos posts</strong></div>
-              {UPCOMING.map(({ Icon, color, time, w }, i) => (
-                <div key={i} className="l-dash__post">
+            <div className="l-dash__upcoming">
+              {UPCOMING.map(({ Icon, color, time, label }, i) => (
+                <div key={i} className="l-dash__card l-dash__post">
                   <span className="l-dash__post-net" style={{ '--net': color }}><Icon /></span>
-                  <i style={{ width: w }} />
-                  <span className="l-dash__post-time">{time}</span>
+                  <span className="l-dash__post-text">
+                    <strong>{label}</strong>
+                    <span>{time}</span>
+                  </span>
                 </div>
               ))}
             </div>
