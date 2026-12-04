@@ -86,6 +86,7 @@ export const FAQS = [
   { icon: LuMessageCircle, q: 'Como funciona o suporte?',                 a: 'Lite: e-mail. Pro: suporte prioritário com resposta em até 4h. Elite: 24/7 com gerente de conta dedicado.' },
 ]
 
+export const MOCKUP_BARS = [40, 65, 50, 80, 60, 90, 70]
 
 export const fadeUp = {
   hidden: { opacity: 0, y: 40 },
