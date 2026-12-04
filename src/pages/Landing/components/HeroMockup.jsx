@@ -3,9 +3,9 @@ import { LuTrendingUp, LuBell, LuSparkles } from 'react-icons/lu'
 import { MOCKUP_BARS } from '../data'
 
 const KPIS = [
-  { v: '24.512', l: 'Alcance' },
-  { v: '8.3%',  l: 'Engaj.' },
-  { v: '12',    l: 'Agendados' },
+  { v: '24.512', l: 'Seguidores' },
+  { v: '8.947',  l: 'Curtidas' },
+  { v: '12',     l: 'Posts agendados' },
 ]
 
 const DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
