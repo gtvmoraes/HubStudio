@@ -1,4 +1,5 @@
 import { authFetch } from './api'
+import { NETWORK_META } from './posts'
 
 const hasToken = () => !!localStorage.getItem('hs-token')
 
@@ -29,6 +30,12 @@ const getArray = async (url, companyId) => {
   return Array.isArray(data) ? data : []
 }
 
+// O backend ainda devolve redes que o site não oferece mais (ex.: X/Twitter,
+// sempre zerado). Só passam as redes do NETWORK_META; item sem rede passa.
+export const isSupportedNetwork = (id) =>
+  !id || Object.prototype.hasOwnProperty.call(NETWORK_META, String(id).toLowerCase())
+const onlySupported = (key) => (rows) => rows.filter(r => isSupportedNetwork(r?.[key]))
+
 // KPIs reais (views/likes/comments/shares agregados das métricas coletadas por rede).
 // "Seguidores" não existe em lugar nenhum: nenhuma rede tem coleta de contagem de
 // seguidores implementada, então esse KPI foi removido em vez de ser fabricado.
@@ -42,7 +49,8 @@ export const getStats = (period = '30d', network = 'all', companyId = null) =>
 // conectada, ou rede filtrada sem contagem (Facebook/LinkedIn) → null, e o
 // card mostra o estado vazio com CTA de conectar.
 export const getAudienceTotal = (period = '30d', network = 'all', companyId = null) =>
-  getJson(`/analytics/followers?period=${period}&network=${network}`, companyId)
+  getJson(`/analytics/followers?period=${period}&network=${network}`, companyId).then(data =>
+    data && Array.isArray(data.breakdown) ? { ...data, breakdown: onlySupported('network')(data.breakdown) } : data)
 
 // Série de engajamento ao longo do tempo (o backend devolve os buckets do
 // período, zerados quando não há dado). Os buckets cobrem exatamente a janela
@@ -53,12 +61,12 @@ export const getEngagementData = (granularity = 'daily', network = 'all', compan
 // Engajamento real (likes+comentários+compartilhamentos) por rede conectada —
 // substitui a contagem de seguidores fabricada, que nenhuma rede expõe hoje.
 export const getNetworkComparison = (period = '30d', companyId = null) =>
-  getArray(`/analytics/network-comparison?period=${period}`, companyId)
+  getArray(`/analytics/network-comparison?period=${period}`, companyId).then(onlySupported('id'))
 
 // Alcance real por tipo de conteúdo (só Instagram tem contentType rastreado hoje),
 // respeitando o período selecionado. Vazio = conta ainda sem alcance coletado.
 export const getContentReach = (period = '30d', network = 'all', companyId = null) =>
-  getArray(`/analytics/content-reach?network=${network}&period=${period}`, companyId)
+  getArray(`/analytics/content-reach?network=${network}&period=${period}`, companyId).then(onlySupported('network'))
 
 // Ranking real de melhores horários pra postar, com base no engajamento médio
 // das postagens já publicadas dentro do período. Vazio = sem posts com métrica.
