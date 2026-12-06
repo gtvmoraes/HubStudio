@@ -132,16 +132,18 @@ export const getCalendarMarkers = async (companyId = null) => {
 }
 
 
-export const getAllPosts = async (companyId) => {
+export const getAllPosts = async (companyId, { throwOnError = false } = {}) => {
   const token = localStorage.getItem('hs-token')
   if (!token) return []
   try {
     const url = companyId ? `/posts/schedule/all-posts?companyId=${companyId}` : '/posts/schedule/all-posts'
     const res = await authFetch(url)
-    if (!res.ok) return []
+    if (!res.ok) throw new Error('Não foi possível consultar as publicações.')
     const data = await res.json()
-    return Array.isArray(data) ? data.map(normalizePost) : []
-  } catch {
+    if (!Array.isArray(data)) throw new Error('A lista de publicações está indisponível.')
+    return data.map(normalizePost)
+  } catch (error) {
+    if (throwOnError) throw error
     return []
   }
 }

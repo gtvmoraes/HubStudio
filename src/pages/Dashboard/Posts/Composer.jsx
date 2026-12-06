@@ -6,9 +6,9 @@ import {
 } from 'react-icons/lu'
 import { FaInstagram, FaTiktok, FaYoutube, FaFacebook, FaLinkedin } from 'react-icons/fa'
 import {
-  getPostById, NETWORK_META, networkColor,
+  getPostById, mediaFromUrls, NETWORK_META, networkColor,
   buildContentTypeInsights, buildBestTimeSlots,
-  getSocialAccounts, PLATFORM_IMAGE_TYPES,
+  getAllPosts, getSocialAccounts, PLATFORM_IMAGE_TYPES,
   createDraft, updateDraft, submitPost, uploadMedia,
 } from '../../../services/posts'
 import { getContentReach, getBestTimes } from '../../../services/analytics'
@@ -105,15 +105,11 @@ export default function Composer() {
   // Endpoints de post recebem companyId como query param (nunca no corpo JSON).
   const withCompany = (path) => companyId ? `${path}${path.includes('?') ? '&' : '?'}companyId=${companyId}` : path
   const isEditing = Boolean(id)
-  // "Duplicar" (dashboard): ?duplicar=<id> abre um post NOVO com o conteúdo,
-  // redes e mídia de outro. A mídia já está no S3 (só URL), então o envio vai
-  // pelo fluxo de rascunho (createDraft + submit), igual à edição — o fluxo de
-  // publicação direta só aceita arquivo recém-escolhido.
-  const duplicateId = !id ? searchParams.get('duplicar') : null
-  const viaDraft = isEditing || Boolean(duplicateId)
+  const duplicateId = isEditing ? null : (searchParams.get('duplicar') || searchParams.get('duplicate'))
+  const sourceId = id || duplicateId
 
   const initialDate = searchParams.get('date') || ''
-  // Intenção vinda do dashboard (card "Atalhos da IA"): 'caption' | 'hashtags'
+  // Intenção vinda do dashboard (card "Atalhos da IA").
   const aiIntent = searchParams.get('ai') || ''
   // Tema pré-preenchido da legenda ("Repetir o que funcionou" no dashboard)
   const aiIdea = searchParams.get('idea') || ''
@@ -129,6 +125,8 @@ export default function Composer() {
 
   // Post carregado no modo edição (status, autor, motivo da rejeição...)
   const [editingPost, setEditingPost] = useState(null)
+  const [loadedDuplicate, setLoadedDuplicate] = useState(null)
+  const duplicateReady = !duplicateId || loadedDuplicate === duplicateId
 
   // Rede atualmente sendo editada (sincronizada com o preview)
   const [activeNetwork, setActiveNetwork] = useState(null)
@@ -220,13 +218,15 @@ export default function Composer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.networks])
 
-  // Carrega o post quando estamos em modo edição (ou a origem de uma cópia)
+  // Edição e duplicação carregam o mesmo post de origem.
   useEffect(() => {
-    const sourceId = id || duplicateId
     if (!sourceId) return
+    let cancelled = false
+    setLoadedDuplicate(null)
     getPostById(sourceId, companyId).then(post => {
+      if (cancelled) return
       if (post) {
-        if (id) setEditingPost(post)
+        setEditingPost(isEditing ? post : null)
         const typesByNetwork = {}
         const contentByNetwork = {}
         ;(post.networks || []).forEach(n => {
@@ -236,33 +236,30 @@ export default function Composer() {
           const matched = meta.types.find(t => t.id === (post.contentTypes?.[n] || post.type))
           typesByNetwork[n] = matched ? matched.id : meta.types[0].id
           contentByNetwork[n] = {
-            title: '',
+            title: duplicateId && typeNeedsTitle(n, typesByNetwork[n])
+              ? post.title === 'Sem título' ? '' : post.title || ''
+              : '',
             content: post.content || '',
             ...(n === 'tiktok' && post.tiktokPrivacyLevel ? { privacyLevel: post.tiktokPrivacyLevel } : {}),
           }
         })
-        // Mídia já enviada ao S3: entra como item só com URL (sem arquivo pra reenviar)
-        const media = (post.mediaUrl || '').split(',').map(u => u.trim()).filter(Boolean).map((url, i) => ({
-          id: `saved-${i}`,
-          url,
-          name: url.split('/').pop(),
-          type: /\.(mp4|mov|webm|avi|mkv)(\?|$)/i.test(url) ? 'video' : 'image',
-        }))
+        const scheduledFor = post.scheduledFor?.slice(0, 16) || ''
         setForm({
           networks: post.networks || [],
           typesByNetwork,
           contentByNetwork,
-          media,
-          // A cópia escolhe uma data nova
-          scheduledFor: id && post.scheduledFor ? post.scheduledFor.slice(0, 16) : '',
+          media: mediaFromUrls(post.mediaUrl),
+          scheduledFor: duplicateId && !(new Date(scheduledFor) > new Date()) ? '' : scheduledFor,
           recurrence: post.recurrence || '',
         })
         if (post.networks?.[0]) setActiveNetwork(post.networks[0])
+        if (duplicateId) setLoadedDuplicate(duplicateId)
       } else if (duplicateId) {
-        showToast({ type: 'error', title: 'Post não encontrado', message: 'Não deu pra carregar o post a duplicar.' })
+        setFeedback('Não foi possível carregar a publicação para duplicar.')
       }
     })
-  }, [id, duplicateId, companyId])
+    return () => { cancelled = true }
+  }, [sourceId, companyId, isEditing, duplicateId])
 
   // Retorna a orientação do tipo selecionado de uma rede ('vertical' | 'horizontal' | 'square')
   const getTypeOrientation = (networkId, typeId) => {
@@ -582,6 +579,11 @@ const xhrUpload = (endpoint, formData, onProgress) =>
     if (form.networks.includes('tiktok') && form.typesByNetwork.tiktok === 'photo') contentTypes.TIKTOK = 'photo'
     if (form.networks.includes('youtube') && form.typesByNetwork.youtube === 'shorts') contentTypes.YOUTUBE = 'shorts'
     if (form.networks.includes('instagram') && form.typesByNetwork.instagram) contentTypes.INSTAGRAM = form.typesByNetwork.instagram
+    if (duplicateId) {
+      for (const network of form.networks) {
+        if (form.typesByNetwork[network]) contentTypes[network.toUpperCase()] = form.typesByNetwork[network]
+      }
+    }
 
     return {
       content,
@@ -615,6 +617,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
   }
 
   const handleSave = async (status) => {
+    if (!duplicateReady) return
     setLoading(true)
     setFeedback('')
     setUploadProgress(0)
@@ -640,15 +643,15 @@ const xhrUpload = (endpoint, formData, onProgress) =>
 
     // Quem precisa de aprovação sempre escolhe a data (o revisor agenda nela).
     // Rascunho existente também: o envio é pelo /submit, que exige data.
-    if ((!canScheduleDirectly || viaDraft) && !form.scheduledFor) {
+    if ((!canScheduleDirectly || isEditing) && !form.scheduledFor) {
       setFeedback('Escolha a data e hora de publicação antes de enviar.')
       setLoading(false)
       return
     }
 
     // Rascunho/rejeitado já existe: salva as alterações e envia ele mesmo,
-    // em vez de criar um post novo. Cópia: cria o rascunho e envia.
-    if (viaDraft) {
+    // em vez de criar um post novo.
+    if (isEditing) {
       try {
         const saved = await saveDraft()
         setFeedback('Enviando…')
@@ -658,6 +661,28 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         setFeedback(`Erro ao enviar: ${err.message}`)
       }
       setLoading(false)
+      return
+    }
+
+    if (duplicateId && token) {
+      const immediate = !form.scheduledFor
+      try {
+        const draft = await buildDraft()
+        const res = await authFetch(withCompany(immediate ? '/posts/publish' : '/posts/schedule'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(draft),
+        })
+        if (!res.ok) {
+          const error = await res.json().catch(() => ({}))
+          throw new Error(error.message || error.detail || `Erro HTTP ${res.status}`)
+        }
+        notifyScheduled(immediate)
+      } catch (err) {
+        setFeedback(`Erro ao enviar: ${err.message}`)
+      } finally {
+        setLoading(false)
+      }
       return
     }
 
@@ -956,29 +981,46 @@ const xhrUpload = (endpoint, formData, onProgress) =>
     setCaptionModalOpen(true)
   }
 
-  const handleCaptionGenerate = async (idea) => {
-    setAiBusy('caption')
-    const token = localStorage.getItem('hs-token')
-    const res = await fetch(`${API_BASE}/ai/generate-caption`, {
+  const handleGeneratePostIdeas = async () => {
+    const posts = await getAllPosts(companyId, { throwOnError: true })
+    const publishedPosts = posts
+      .filter(post => post.publishedAt)
+      .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
+      .map(post => [post.title, post.content].filter(Boolean).join('\n').trim().slice(0, 500))
+      .filter(Boolean)
+    const res = await authFetch('/ai/generate-post-ideas', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        networkId: activeNetwork,
-        idea,
-        maxChars: activeMeta?.maxChars || 2200,
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ networkId: activeNetwork, publishedPosts: [...new Set(publishedPosts)].slice(0, 5) }),
     })
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      setAiBusy(null)
-      throw new Error(err.message || `Erro ${res.status}`)
+      const error = await res.json().catch(() => ({}))
+      throw new Error(error.message || 'Não foi possível gerar ideias. Tente novamente.')
     }
-    const data = await res.json()
-    setAiBusy(null)
-    return data
+    const { ideas } = await res.json()
+    return ideas
+  }
+
+  const handleCaptionGenerate = async (idea) => {
+    setAiBusy('caption')
+    try {
+      const res = await authFetch('/ai/generate-caption', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          networkId: activeNetwork,
+          idea,
+          maxChars: activeMeta?.maxChars || 2200,
+        }),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.message || `Erro ${res.status}`)
+      }
+      return await res.json()
+    } finally {
+      setAiBusy(null)
+    }
   }
 
   const handleCaptionSelect = (caption, cta) => {
@@ -992,13 +1034,9 @@ const xhrUpload = (endpoint, formData, onProgress) =>
   // IA — sugere hashtags via Groq e anexa ao final da legenda
   // Pede hashtags à IA a partir de um texto (legenda escrita ou tema digitado)
   const requestHashtags = async (content, title = '') => {
-    const token = localStorage.getItem('hs-token')
-    const res = await fetch(`${API_BASE}/ai/suggest-hashtags`, {
+    const res = await authFetch('/ai/suggest-hashtags', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ networkId: activeNetwork, content, title }),
     })
     if (!res.ok) {
@@ -1045,15 +1083,14 @@ const xhrUpload = (endpoint, formData, onProgress) =>
     }
   }
 
-  // ── Intenção de IA vinda do dashboard (?ai=caption | ?ai=hashtags) ──
+  // Intenção de IA vinda do dashboard.
   // As ferramentas de IA precisam de uma rede ativa pra saber formato e limite
   // de caracteres. Se o usuário chegou aqui pelo card de sugestões e ainda não
   // escolheu rede nenhuma, seleciona a primeira conta conectada (ou Instagram)
   // pra que a ação aconteça de fato, em vez de abrir um compositor vazio.
   const aiIntentDone = useRef(false)
   useEffect(() => {
-    if (!aiIntent || isEditing || aiIntentDone.current) return
-    aiIntentDone.current = true
+    if (isEditing || aiIntentDone.current || !['ideas', 'caption', 'hashtags'].includes(aiIntent)) return
 
     let cancelled = false
     ;(async () => {
@@ -1071,10 +1108,12 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       }
       if (cancelled || !target) return
 
-      if (aiIntent === 'caption') {
-        setCaptionModalOpen(true)
-      } else if (aiIntent === 'hashtags') {
+      // A primeira execução do efeito pode ser cancelada pelo StrictMode.
+      aiIntentDone.current = true
+      if (aiIntent === 'hashtags') {
         setHashtagModalOpen(true)
+      } else {
+        setCaptionModalOpen(true)
       }
     })()
 
@@ -1426,7 +1465,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                   getBestTimes={bestTimeSlots}
                 />
                 <span className="composer__hint">
-                  {canScheduleDirectly && !viaDraft
+                  {canScheduleDirectly && !isEditing
                     ? 'Deixe vazio pra publicar agora. Vale pra todas as redes.'
                     : 'Obrigatória pra enviar. Vale pra todas as redes.'}
                 </span>
@@ -1472,6 +1511,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         <CaptionIdeaModal
           networkLabel={activeMeta?.label || activeNetwork}
           initialIdea={captionSeed}
+          onGenerateIdeas={aiIntent === 'ideas' ? handleGeneratePostIdeas : undefined}
           onGenerate={handleCaptionGenerate}
           onSelect={(caption, cta) => { setCaptionSeed(''); handleCaptionSelect(caption, cta) }}
           onClose={() => { setCaptionSeed(''); setCaptionModalOpen(false); setAiBusy(null) }}
@@ -1492,7 +1532,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         <SubmitOverlay
           phase={loading ? 'sending' : submitResult ? 'success' : submitError ? 'error' : 'sending'}
           title={loading
-            ? (!canScheduleDirectly ? 'Enviando para aprovação' : form.scheduledFor || viaDraft ? 'Agendando seu post' : 'Publicando seu post')
+            ? (!canScheduleDirectly ? 'Enviando para aprovação' : form.scheduledFor || isEditing ? 'Agendando seu post' : 'Publicando seu post')
             : submitResult ? submitResult.title : 'Não deu pra enviar o post'}
           message={loading ? null : submitResult ? submitResult.message : submitError}
           step={feedback}
@@ -1504,7 +1544,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
 
       {/* Barra fixa de ações */}
       <div className="composer__actions">
-        {feedback && <span className="composer__feedback">{feedback}</span>}
+        {(feedback || !duplicateReady) && <span className="composer__feedback">{feedback || 'Carregando publicação…'}</span>}
         {loading && uploadProgress > 0 && uploadProgress < 100 && (
           <div className="composer__upload-bar">
             <div className="composer__upload-fill" style={{ width: `${uploadProgress}%` }} />
@@ -1515,7 +1555,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           type="button"
           className="composer__btn composer__btn--ghost"
           onClick={() => handleSave('draft')}
-          disabled={loading || !hasAnyContent || !canCreatePost || !editable}
+          disabled={loading || !duplicateReady || !hasAnyContent || !canCreatePost || !editable}
         >
           <LuSave size={15} /> Salvar rascunho
         </button>
@@ -1524,10 +1564,10 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           type="button"
           className="composer__btn composer__btn--primary"
           onClick={() => handleSave('scheduled')}
-          disabled={loading || !canSubmit || !canCreatePost || !editable}
+          disabled={loading || !duplicateReady || !canSubmit || !canCreatePost || !editable}
         >
           {canScheduleDirectly
-            ? <><LuCalendarClock size={15} /> {form.scheduledFor || viaDraft ? 'Agendar' : 'Publicar agora'}</>
+            ? <><LuCalendarClock size={15} /> {form.scheduledFor || isEditing ? 'Agendar' : 'Publicar agora'}</>
             : <><LuSend size={15} /> Enviar para aprovação</>}
         </button>
       </div>

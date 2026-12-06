@@ -8,8 +8,8 @@ const shorten = (text, max = 70) => {
 }
 
 /**
- * Atalhos que abrem as ferramentas de IA do Composer (/ai/generate-caption e
- * /ai/suggest-hashtags). "Repetir o que funcionou" usa o post com mais
+ * Atalhos para ideias, legendas e hashtags no Composer.
+ * "Repetir o que funcionou" usa o post com mais
  * engajamento do período (GET /analytics/top-posts) como tema da nova legenda;
  * sem post com métrica, esse atalho não aparece.
  *
@@ -24,9 +24,9 @@ export default function AISuggestionsCard({ topPosts, onAction }) {
       id: 'caption',
       icon: LuMessageSquare,
       label: 'Ideia de post',
-      text: 'Sem ideia do que postar? Descreva o tema e a IA escreve a legenda pra você.',
+      text: 'Receba sugestões de temas e transforme a sua favorita em uma legenda.',
       action: 'Gerar',
-      intent: { ai: 'caption' },
+      intent: { ai: 'ideas' },
     },
     top && {
       id: 'repeat',

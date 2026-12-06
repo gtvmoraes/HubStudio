@@ -165,10 +165,7 @@ export default function Posts() {
       if (!window.confirm(`Excluir "${post.title}"?`)) return
       setPosts(prev => prev.filter(p => p.id !== post.id))
     } else if (action === 'duplicate') {
-      setPosts(prev => [
-        { ...post, id: `${post.id}-copy-${Date.now()}`, title: `${post.title} (cópia)`, status: 'draft' },
-        ...prev,
-      ])
+      navigate(`/dashboard/posts/novo?duplicar=${encodeURIComponent(post.id)}`)
     } else if (action === 'submit') {
       handleSubmit(post)
     } else if (action === 'approve' || action === 'reject') {

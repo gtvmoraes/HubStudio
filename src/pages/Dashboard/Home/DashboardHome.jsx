@@ -66,7 +66,7 @@ export default function DashboardHome() {
   const companyId = activeContext.personal ? null : activeContext.id
   const navigate = useNavigate()
   // Abre o compositor já com uma intenção. `ai` dispara a ferramenta de IA
-  // correspondente lá dentro ('caption' | 'hashtags'); `date` pré-preenche o
+  // correspondente lá dentro ('ideas' | 'caption' | 'hashtags'); `date` pré-preenche o
   // agendamento (usado pelo card de melhor horário).
   const openComposer = (prefill) => {
     const params = new URLSearchParams()
