@@ -28,6 +28,7 @@ const METRICS = [
   // Seguidores é um nível (total naquele momento), não soma do intervalo:
   // o card mostra o valor atual e o resumo mostra a variação no período
   { key: 'followers', label: 'Seguidores',   color: '#F59E0B', level: true },
+  { key: 'publications', label: 'Publicações', color: '#38BDF8' },
 ]
 
 // Números exatos (107.329), arredondados pro inteiro (média pode vir quebrada)
@@ -63,21 +64,24 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
   const followerPoints = useMemo(() => (data ?? []).filter(d => d.followers != null), [data])
 
   const totals = useMemo(() => {
-    const acc = { views: 0, likes: 0, comments: 0, followers: null }
+    const acc = { views: 0, likes: 0, comments: 0, followers: null, publications: 0 }
     data?.forEach(d => {
       acc.views += d.views || 0
       acc.likes += d.likes || 0
       acc.comments += d.comments || 0
+      acc.publications += d.publications || 0
     })
     if (followerPoints.length) acc.followers = followerPoints[followerPoints.length - 1].followers
     return acc
   }, [data, followerPoints])
 
   const dailyChanges = granularity === 'daily' && (network === 'tiktok' || data?.[0]?.dailyActivity === true)
-  const changeMetric = dailyChanges && metricKey !== 'comments'
+  const changeMetric = dailyChanges && ['views', 'likes', 'followers'].includes(metricKey)
   const seriesKey = changeMetric ? `${metricKey}Change` : metricKey
   const metric = METRICS.find(m => m.key === metricKey)
-  const seriesLabel = changeMetric ? `Variação diária de ${metric.label.toLowerCase()}` : metric.label
+  const seriesLabel = changeMetric
+    ? `Variação diária de ${metric.label.toLowerCase()}${network === 'tiktok' ? '' : ' no TikTok'}`
+    : metric.label
   const measuredPoints = changeMetric ? data?.filter(d => d[seriesKey] != null).length ?? 0 : 0
 
   // Contexto que reconcilia o total (no card) com a escala do gráfico (por período)
@@ -127,7 +131,9 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
         {METRICS.map(m => {
           const showOverviewLikes = m.key === 'likes' && period === 'all' && overviewLikes != null
           const value = showOverviewLikes ? overviewLikes : totals[m.key]
-          const caption = m.level ? 'atual' : showOverviewLikes ? 'total geral' : 'dos posts publicados no período'
+          const caption = m.level ? 'atual'
+            : showOverviewLikes ? 'total geral'
+            : m.key === 'publications' ? 'no período' : 'dos posts publicados no período'
           return (
           <button
             key={m.key}
@@ -177,7 +183,7 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
           {stats && !metric.level && (
             <div className="eng-summary">
               <span className="eng-summary__dot" style={{ background: metric.color }} />
-              {metric.label} por {PERIOD_WORD[granularity]} de publicação:
+              {metric.label} por {PERIOD_WORD[granularity]}{metricKey === 'publications' ? '' : ' de publicação'}:
               <strong><AnimatedNumber value={fmtExact(stats.avg)} /></strong> em média
               <span className="eng-summary__sep">·</span>
               pico de <strong><AnimatedNumber value={fmtExact(stats.max)} /></strong>
@@ -217,7 +223,7 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
               cursor={{ stroke: metric.color, strokeWidth: 1, strokeDasharray: '4 4' }}
             />
             <Area
-              type={changeMetric ? 'linear' : 'monotone'}
+              type={changeMetric || metricKey === 'publications' ? 'linear' : 'monotone'}
               dataKey={seriesKey}
               stroke={metric.color}
               strokeWidth={2.5}
