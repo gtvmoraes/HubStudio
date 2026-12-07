@@ -155,7 +155,11 @@ export default function RedesTab() {
   }
 
   const handleDisconnect = async (accountId, platformName) => {
-    if (!window.confirm(`Desconectar a conta ${platformName}? Os posts agendados para essa conta serão cancelados.`)) return
+    if (!window.confirm(
+      `Desconectar a conta ${platformName}?\n\n` +
+      'Os registros dos vídeos e demais publicações desta conta, junto com suas métricas, serão excluídos do HubStudio. ' +
+      'Os agendamentos para esta conta serão cancelados. As publicações que já estão na rede social continuarão lá.'
+    )) return
     setDisconnecting(accountId)
     setError('')
     try {
