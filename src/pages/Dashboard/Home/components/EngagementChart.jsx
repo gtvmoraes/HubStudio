@@ -48,7 +48,7 @@ function MetricTooltip({ active, payload, color, metricLabel }) {
   )
 }
 
-export default function EngagementChart({ data: rawData, network, period = 'all', granularity, onGranularityChange }) {
+export default function EngagementChart({ data: rawData, network, overviewLikes, period = 'all', granularity, onGranularityChange }) {
   const isLoading = rawData === undefined
   const [metricKey, setMetricKey] = useState('views')
   // Em "Geral" corta os anos de buckets zerados antes da primeira atividade
@@ -73,7 +73,7 @@ export default function EngagementChart({ data: rawData, network, period = 'all'
     return acc
   }, [data, followerPoints])
 
-  const dailyChanges = network === 'tiktok' && granularity === 'daily'
+  const dailyChanges = granularity === 'daily' && (network === 'tiktok' || data?.[0]?.dailyActivity === true)
   const changeMetric = dailyChanges && metricKey !== 'comments'
   const seriesKey = changeMetric ? `${metricKey}Change` : metricKey
   const metric = METRICS.find(m => m.key === metricKey)
@@ -124,7 +124,11 @@ export default function EngagementChart({ data: rawData, network, period = 'all'
 
       {/* Seletor de métrica — funciona como legenda + resumo + filtro */}
       <div className="eng-metrics">
-        {METRICS.map(m => (
+        {METRICS.map(m => {
+          const showOverviewLikes = m.key === 'likes' && period === 'all' && overviewLikes != null
+          const value = showOverviewLikes ? overviewLikes : totals[m.key]
+          const caption = m.level ? 'atual' : showOverviewLikes ? 'total geral' : 'dos posts publicados no período'
+          return (
           <button
             key={m.key}
             type="button"
@@ -137,11 +141,12 @@ export default function EngagementChart({ data: rawData, network, period = 'all'
               {m.label}
             </span>
             <span className="eng-metric__value">
-              {totals[m.key] == null ? '—' : <AnimatedNumber value={fmtExact(totals[m.key])} />}
+              {value == null ? '—' : <AnimatedNumber value={fmtExact(value)} />}
             </span>
-            <span className="eng-metric__caption">{m.level ? 'atual' : dailyChanges && m.key !== 'comments' ? 'por data de publicação' : 'total no período'}</span>
+            <span className="eng-metric__caption">{caption}</span>
           </button>
-        ))}
+          )
+        })}
       </div>
 
       {isLoading ? (
@@ -172,7 +177,7 @@ export default function EngagementChart({ data: rawData, network, period = 'all'
           {stats && !metric.level && (
             <div className="eng-summary">
               <span className="eng-summary__dot" style={{ background: metric.color }} />
-              {metric.label} por {PERIOD_WORD[granularity]}:
+              {metric.label} por {PERIOD_WORD[granularity]} de publicação:
               <strong><AnimatedNumber value={fmtExact(stats.avg)} /></strong> em média
               <span className="eng-summary__sep">·</span>
               pico de <strong><AnimatedNumber value={fmtExact(stats.max)} /></strong>

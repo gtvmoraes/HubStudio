@@ -313,6 +313,7 @@ export default function DashboardHome() {
         <EngagementChart
           data={engagement}
           network={network}
+          overviewLikes={stats?.likes?.raw}
           period={period}
           granularity={granularity}
           onGranularityChange={setGranularity}
