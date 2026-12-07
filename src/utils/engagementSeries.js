@@ -82,7 +82,7 @@ export function parseBucketDate(label, granularity) {
 
 const isEmptyBucket = (d) =>
   !(d.views || d.likes || d.comments) && d.followers == null &&
-  d.likesChange == null && d.followersChange == null
+  d.likesChange == null && d.followersChange == null && d.viewsChange == null
 
 /**
  * Em "Geral" o backend devolve buckets desde muito antes da conta ter

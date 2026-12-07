@@ -12,6 +12,7 @@ test('Geral preserves a measured zero and keeps gaps after it', () => {
   ]
 
   assert.deepEqual(trimLeadingEmpty(rows), rows.slice(1))
+  assert.deepEqual(trimLeadingEmpty([{ viewsChange: 0 }]), [{ viewsChange: 0 }])
 })
 
 test('parses the date labels the backend sends', () => {

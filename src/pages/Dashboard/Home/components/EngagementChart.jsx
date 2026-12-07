@@ -74,7 +74,7 @@ export default function EngagementChart({ data: rawData, network, period = 'all'
   }, [data, followerPoints])
 
   const dailyChanges = network === 'tiktok' && granularity === 'daily'
-  const changeMetric = dailyChanges && (metricKey === 'likes' || metricKey === 'followers')
+  const changeMetric = dailyChanges && metricKey !== 'comments'
   const seriesKey = changeMetric ? `${metricKey}Change` : metricKey
   const metric = METRICS.find(m => m.key === metricKey)
   const seriesLabel = changeMetric ? `Variação diária de ${metric.label.toLowerCase()}` : metric.label
@@ -139,7 +139,7 @@ export default function EngagementChart({ data: rawData, network, period = 'all'
             <span className="eng-metric__value">
               {totals[m.key] == null ? '—' : <AnimatedNumber value={fmtExact(totals[m.key])} />}
             </span>
-            <span className="eng-metric__caption">{m.level ? 'atual' : dailyChanges && m.key === 'likes' ? 'por data de publicação' : 'total no período'}</span>
+            <span className="eng-metric__caption">{m.level ? 'atual' : dailyChanges && m.key !== 'comments' ? 'por data de publicação' : 'total no período'}</span>
           </button>
         ))}
       </div>
