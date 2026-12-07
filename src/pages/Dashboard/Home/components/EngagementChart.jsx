@@ -235,6 +235,9 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
             <Area
               type={changeMetric || metricKey === 'publications' ? 'linear' : 'monotone'}
               dataKey={seriesKey}
+              // No modo de reserva só os pontos aparecem, e o Recharts só desenha os
+              // pontos quando a animação da área termina: sem animação eles nunca somem
+              isAnimationActive={!showPostLikes}
               stroke={metric.color}
               strokeWidth={showPostLikes ? 0 : 2.5}
               fill={showPostLikes ? 'none' : 'url(#engFill)'}
