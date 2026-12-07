@@ -23,7 +23,7 @@ function downloadCsv(rows, filename) {
 export function exportDashboardReport(stats, engagement) {
   const rows = [
     ['KPI', 'Valor', 'Variação'],
-    ...Object.entries(stats || {}).map(([k, v]) => [STAT_LABELS[k] || k, v.value, v.change]),
+    ...Object.entries(stats || {}).map(([k, v]) => [STAT_LABELS[k] || k, v?.value, v?.change]),
     [],
     ['Data', 'Visualizações', 'Curtidas', 'Comentários'],
     ...(engagement || []).map(d => [d.date, d.views, d.likes, d.comments]),

@@ -31,7 +31,7 @@ function Skeleton() {
   )
 }
 
-function KpiCard({ statKey, val, index }) {
+function KpiCard({ statKey, label = STAT_LABELS[statKey], val, index }) {
   const Icon = STAT_ICONS[statKey]
   const TrendIcon = val?.trend === 'down' ? LuTrendingDown : LuTrendingUp
   return (
@@ -48,7 +48,7 @@ function KpiCard({ statKey, val, index }) {
         )}
       </div>
       <div className="kpi-card__body">
-        <span className="kpi-card__label">{STAT_LABELS[statKey]}</span>
+        <span className="kpi-card__label">{label}</span>
         <span className="kpi-card__value">{val ? <AnimatedNumber value={val.raw != null ? formatNumber(val.raw) : val.value} /> : '—'}</span>
       </div>
     </motion.div>
@@ -57,7 +57,9 @@ function KpiCard({ statKey, val, index }) {
 
 // `stats` e `followers`: undefined = ainda carregando · null = carregou e não há
 // dado (não fica em skeleton pra sempre quando a API falha ou a conta não tem métrica)
-export default function KpiGrid({ stats, followers }) {
+const LINKEDIN_STAT_LABELS = { views: 'Impressões', likes: 'Reações' }
+
+export default function KpiGrid({ stats, followers, network }) {
   return (
     <div className="dash-home__kpis">
       {followers === undefined
@@ -65,7 +67,7 @@ export default function KpiGrid({ stats, followers }) {
         : <KpiCard statKey="followers" val={followers} index={0} />}
       {SHOWN_KEYS.map((key, i) => stats === undefined
         ? <Skeleton key={key} />
-        : <KpiCard key={key} statKey={key} val={stats?.[key]} index={i + 1} />)}
+        : <KpiCard key={key} statKey={key} label={network === 'linkedin' ? LINKEDIN_STAT_LABELS[key] : undefined} val={stats?.[key]} index={i + 1} />)}
     </div>
   )
 }
