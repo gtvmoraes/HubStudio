@@ -11,6 +11,7 @@ import { formatNumber } from '../../../../utils/number'
 
 // Onde cada agrupamento passa a existir no filtro de período do topo
 const UNLOCK_HINT = {
+  daily:   'Para ver por dia, selecione 24 horas, 7 dias ou Este mês',
   weekly:  'Semanal aparece a partir de "Este mês" no período do topo',
   monthly: 'Mensal aparece em "Geral" no período do topo',
 }

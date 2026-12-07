@@ -9,7 +9,7 @@ const GRANULARITIES_BY_PERIOD = {
   '24h': ['daily'],
   '7d':  ['daily'],
   '30d': ['daily', 'weekly'],
-  all:   ['daily', 'weekly', 'monthly'],
+  all:   ['weekly', 'monthly'],
 }
 export const allowedGranularities = (period) =>
   GRANULARITIES_BY_PERIOD[period] || GRANULARITIES_BY_PERIOD.all

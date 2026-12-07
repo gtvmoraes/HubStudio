@@ -69,7 +69,7 @@ test('granularities that make sense for each period', () => {
   assert.deepEqual(allowedGranularities('24h'), ['daily'])
   assert.deepEqual(allowedGranularities('7d'), ['daily'])
   assert.deepEqual(allowedGranularities('30d'), ['daily', 'weekly'])
-  assert.deepEqual(allowedGranularities('all'), ['daily', 'weekly', 'monthly'])
+  assert.deepEqual(allowedGranularities('all'), ['weekly', 'monthly'])
 })
 
 test('axis labels follow the granularity and add the year only across years', () => {
