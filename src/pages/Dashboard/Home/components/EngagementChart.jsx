@@ -42,13 +42,13 @@ function MetricTooltip({ active, payload, color, metricLabel }) {
       <span className="eng-tooltip__date">{payload[0].payload.fullDate}</span>
       <span className="eng-tooltip__value" style={{ color }}>
         <span className="eng-tooltip__dot" style={{ background: color }} />
-        {metricLabel}: <strong>{payload[0].value == null ? '—' : payload[0].value.toLocaleString('pt-BR')}</strong>
+        {metricLabel}: <strong>{payload[0].value == null ? 'Sem dados' : payload[0].value.toLocaleString('pt-BR')}</strong>
       </span>
     </div>
   )
 }
 
-export default function EngagementChart({ data: rawData, period = 'all', granularity, onGranularityChange }) {
+export default function EngagementChart({ data: rawData, network, period = 'all', granularity, onGranularityChange }) {
   const isLoading = rawData === undefined
   const [metricKey, setMetricKey] = useState('views')
   // Em "Geral" corta os anos de buckets zerados antes da primeira atividade
@@ -73,11 +73,17 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
     return acc
   }, [data, followerPoints])
 
+  const dailyChanges = network === 'tiktok' && granularity === 'daily'
+  const changeMetric = dailyChanges && (metricKey === 'likes' || metricKey === 'followers')
+  const seriesKey = changeMetric ? `${metricKey}Change` : metricKey
   const metric = METRICS.find(m => m.key === metricKey)
+  const seriesLabel = changeMetric ? `Variação diária de ${metric.label.toLowerCase()}` : metric.label
+  const measuredPoints = changeMetric ? data?.filter(d => d[seriesKey] != null).length ?? 0 : 0
 
   // Contexto que reconcilia o total (no card) com a escala do gráfico (por período)
   const stats = useMemo(() => {
     if (!data || data.length === 0) return null
+    if (changeMetric) return null
     if (metric.level) {
       if (!followerPoints.length) return null
       return { change: followerPoints[followerPoints.length - 1].followers - followerPoints[0].followers }
@@ -87,7 +93,7 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
       avg: vals.reduce((a, b) => a + b, 0) / vals.length,
       max: Math.max(...vals),
     }
-  }, [data, metricKey, metric, followerPoints])
+  }, [data, metricKey, metric, followerPoints, changeMetric])
 
   return (
     <motion.div
@@ -133,7 +139,7 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
             <span className="eng-metric__value">
               {totals[m.key] == null ? '—' : <AnimatedNumber value={fmtExact(totals[m.key])} />}
             </span>
-            <span className="eng-metric__caption">{m.level ? 'atual' : 'total no período'}</span>
+            <span className="eng-metric__caption">{m.level ? 'atual' : dailyChanges && m.key === 'likes' ? 'por data de publicação' : 'total no período'}</span>
           </button>
         ))}
       </div>
@@ -152,8 +158,16 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
               seguidores
             </div>
           )}
-          {metric.level && !followerPoints.length && (
+          {metric.level && !changeMetric && !followerPoints.length && (
             <div className="eng-summary">Ainda não há coleta de seguidores neste período.</div>
+          )}
+          {changeMetric && (
+            <div className="eng-summary">
+              <span className="eng-summary__dot" style={{ background: metric.color }} />
+              {seriesLabel} · {measuredPoints
+                ? `${measuredPoints} de ${data.length} dias com dados comparáveis`
+                : 'Sem dados comparáveis entre dias consecutivos'}
+            </div>
           )}
           {stats && !metric.level && (
             <div className="eng-summary">
@@ -186,23 +200,24 @@ export default function EngagementChart({ data: rawData, period = 'all', granula
               tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
               tickFormatter={fmtExact}
               // Seguidores: escala a partir do menor valor, senão a curva fica achatada no topo
-              domain={metric.level ? ['auto', 'auto'] : [0, 'auto']}
+              domain={metric.level || changeMetric ? ['auto', 'auto'] : [0, 'auto']}
               allowDecimals={false}
               axisLine={false}
               tickLine={false}
               width={60}
             />
             <Tooltip
-              content={<MetricTooltip color={metric.color} metricLabel={metric.label} />}
+              filterNull={!changeMetric}
+              content={<MetricTooltip color={metric.color} metricLabel={seriesLabel} />}
               cursor={{ stroke: metric.color, strokeWidth: 1, strokeDasharray: '4 4' }}
             />
             <Area
-              type="monotone"
-              dataKey={metricKey}
+              type={changeMetric ? 'linear' : 'monotone'}
+              dataKey={seriesKey}
               stroke={metric.color}
               strokeWidth={2.5}
               fill="url(#engFill)"
-              dot={false}
+              dot={changeMetric ? { r: 2, strokeWidth: 0, fill: metric.color } : false}
               activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--color-card-bg)', fill: metric.color }}
             />
           </AreaChart>

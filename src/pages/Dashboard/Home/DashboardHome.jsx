@@ -209,7 +209,12 @@ export default function DashboardHome() {
   }, [period, companyId])
 
   useEffect(() => {
-    getEngagementData(granularity, network, companyId, period).then(setEngagement)
+    let cancelled = false
+    setEngagement(undefined)
+    getEngagementData(granularity, network, companyId, period).then(data => {
+      if (!cancelled) setEngagement(data)
+    })
+    return () => { cancelled = true }
   }, [granularity, network, companyId, period])
 
   useEffect(() => {
@@ -307,6 +312,7 @@ export default function DashboardHome() {
       <div className="dash-home__charts">
         <EngagementChart
           data={engagement}
+          network={network}
           period={period}
           granularity={granularity}
           onGranularityChange={setGranularity}

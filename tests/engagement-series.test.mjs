@@ -4,6 +4,16 @@ import {
   parseBucketDate, parseBucketParts, resolveDates, trimLeadingEmpty, allowedGranularities, formatTick, buildEngagementSeries,
 } from '../src/utils/engagementSeries.js'
 
+test('Geral preserves a measured zero and keeps gaps after it', () => {
+  const rows = [
+    { date: '01/12', likesChange: null, followersChange: null },
+    { date: '02/12', likesChange: 0, followersChange: null },
+    { date: '03/12', likesChange: null, followersChange: null },
+  ]
+
+  assert.deepEqual(trimLeadingEmpty(rows), rows.slice(1))
+})
+
 test('parses the date labels the backend sends', () => {
   assert.deepEqual(parseBucketDate('05/12/26'), new Date(2026, 11, 5))
   assert.deepEqual(parseBucketDate('05/12/2026'), new Date(2026, 11, 5))
