@@ -78,12 +78,15 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
 
   const dailyChanges = granularity === 'daily' && (network === 'tiktok' || data?.[0]?.dailyActivity === true)
   const changeMetric = dailyChanges && ['views', 'likes', 'followers'].includes(metricKey)
-  const seriesKey = changeMetric ? `${metricKey}Change` : metricKey
+  const changeKey = `${metricKey}Change`
+  const measuredPoints = changeMetric ? data?.filter(d => d[changeKey] != null).length ?? 0 : 0
+  const showPostLikes = changeMetric && metricKey === 'likes' && measuredPoints === 0 && totals.likes > 0
+  const seriesKey = showPostLikes ? point => point.likes > 0 ? point.likes : null
+    : changeMetric ? changeKey : metricKey
   const metric = METRICS.find(m => m.key === metricKey)
   const seriesLabel = changeMetric
     ? `Variação diária de ${metric.label.toLowerCase()}${network === 'tiktok' ? '' : ' no TikTok'}`
     : metric.label
-  const measuredPoints = changeMetric ? data?.filter(d => d[seriesKey] != null).length ?? 0 : 0
 
   // Contexto que reconcilia o total (no card) com a escala do gráfico (por período)
   const stats = useMemo(() => {
@@ -173,7 +176,13 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
           {metric.level && !changeMetric && !followerPoints.length && (
             <div className="eng-summary">Ainda não há coleta de seguidores neste período.</div>
           )}
-          {changeMetric && (
+          {showPostLikes && (
+            <div className="eng-summary">
+              <span className="eng-summary__dot" style={{ background: metric.color }} />
+              Curtidas acumuladas dos posts, na data de publicação · Variação diária aguardando coletas comparáveis
+            </div>
+          )}
+          {changeMetric && !showPostLikes && (
             <div className="eng-summary">
               <span className="eng-summary__dot" style={{ background: metric.color }} />
               {seriesLabel} · {measuredPoints
@@ -212,7 +221,7 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
               tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
               tickFormatter={fmtExact}
               // Seguidores: escala a partir do menor valor, senão a curva fica achatada no topo
-              domain={metric.level || changeMetric ? ['auto', 'auto'] : [0, 'auto']}
+              domain={metric.level || (changeMetric && !showPostLikes) ? ['auto', 'auto'] : [0, 'auto']}
               allowDecimals={false}
               axisLine={false}
               tickLine={false}
@@ -220,16 +229,16 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
             />
             <Tooltip
               filterNull={!changeMetric}
-              content={<MetricTooltip color={metric.color} metricLabel={seriesLabel} />}
+              content={<MetricTooltip color={metric.color} metricLabel={showPostLikes ? 'Curtidas acumuladas dos posts' : seriesLabel} />}
               cursor={{ stroke: metric.color, strokeWidth: 1, strokeDasharray: '4 4' }}
             />
             <Area
               type={changeMetric || metricKey === 'publications' ? 'linear' : 'monotone'}
               dataKey={seriesKey}
               stroke={metric.color}
-              strokeWidth={2.5}
-              fill="url(#engFill)"
-              dot={changeMetric || data.length === 1 ? { r: 2, strokeWidth: 0, fill: metric.color } : false}
+              strokeWidth={showPostLikes ? 0 : 2.5}
+              fill={showPostLikes ? 'none' : 'url(#engFill)'}
+              dot={changeMetric || data.length === 1 ? { r: showPostLikes ? 4 : 2, strokeWidth: 0, fill: metric.color } : false}
               activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--color-card-bg)', fill: metric.color }}
             />
           </AreaChart>
