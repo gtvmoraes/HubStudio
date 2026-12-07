@@ -178,7 +178,7 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
               <span className="eng-summary__dot" style={{ background: metric.color }} />
               {seriesLabel} · {measuredPoints
                 ? `${measuredPoints} de ${data.length} dias com dados comparáveis`
-                : 'Sem dados comparáveis entre dias consecutivos'}
+                : 'Aguardando coletas comparáveis. Consulte Publicações para ver os dias com posts.'}
             </div>
           )}
           {stats && !metric.level && (
@@ -229,7 +229,7 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
               stroke={metric.color}
               strokeWidth={2.5}
               fill="url(#engFill)"
-              dot={changeMetric ? { r: 2, strokeWidth: 0, fill: metric.color } : false}
+              dot={changeMetric || data.length === 1 ? { r: 2, strokeWidth: 0, fill: metric.color } : false}
               activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--color-card-bg)', fill: metric.color }}
             />
           </AreaChart>
