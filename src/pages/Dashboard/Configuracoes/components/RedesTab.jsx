@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import {
   LuShieldCheck, LuCircleCheck, LuCircleAlert, LuWifiOff,
-  LuCheck, LuLock, LuRefreshCw, LuLoader, LuUnplug, LuKey,
-  LuClockAlert, LuCircleX,
+  LuCheck, LuLock, LuRefreshCw, LuLoader, LuUnplug,
 } from 'react-icons/lu'
 import { FaInstagram, FaTiktok, FaYoutube, FaFacebook, FaLinkedin } from 'react-icons/fa'
 import Button from '../../../../components/Button/Button'
@@ -31,9 +30,6 @@ const STATUS_CONFIG = {
 // Redes com POST /social/accounts/{id}/profile/refresh no backend
 const PROFILE_REFRESH = new Set(['instagram', 'tiktok', 'linkedin'])
 
-// Mesma folga do TokenRefreshJob no backend
-const AUTO_REFRESH_BUFFER_MS = 30 * 60000
-
 const PERMISSIONS = [
   { label: 'Publicação de conteúdo', desc: 'Criar, agendar e excluir publicações nos perfis vinculados.', done: true  },
   { label: 'Leitura de métricas',    desc: 'Depende da rede e das permissões liberadas. No LinkedIn, a conexão básica não libera histórico nem métricas.', done: false },
@@ -49,8 +45,6 @@ export default function RedesTab() {
   const [loading, setLoading] = useState(true)
   const [connecting, setConnecting] = useState(null)     // platform id em progresso
   const [disconnecting, setDisconnecting] = useState(null) // account id em progresso
-  const [refreshing, setRefreshing] = useState(null)     // account id sendo renovado
-  const [refreshAll, setRefreshAll] = useState(false)
   const [error, setError] = useState('')
   const [profileFeedback, setProfileFeedback] = useState('')
   const [refreshingProfile, setRefreshingProfile] = useState(null)
@@ -109,7 +103,6 @@ export default function RedesTab() {
       mediaCount: connected?.mediaCount ?? null,
       likesCount: connected?.likesCount ?? null,
       status: connected?.status ?? 'disconnected',
-      tokenExpiresAt: connected?.tokenExpiresAt ?? null,
       companyName: connected?.companyName ?? null,
       personal: connected?.personal ?? null,
       missingScopes: connected?.missingScopes ?? [],
@@ -178,45 +171,6 @@ export default function RedesTab() {
     } finally {
       setDisconnecting(null)
     }
-  }
-
-  const handleRefreshToken = async (accountId) => {
-    setRefreshing(accountId)
-    setError('')
-    try {
-      const refreshUrl = companyId ? `/social/accounts/${accountId}/refresh?companyId=${companyId}` : `/social/accounts/${accountId}/refresh`
-      const res = await authFetch(refreshUrl, { method: 'POST' })
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}))
-        throw new Error(d.message || `Erro ${res.status}`)
-      }
-      const updated = await res.json()
-      setAccounts(prev => prev.map(a => a.id === accountId ? { ...a, ...updated } : a))
-    } catch (e) {
-      setError(`Erro ao renovar token: ${e.message}`)
-    } finally {
-      setRefreshing(null)
-    }
-  }
-
-  const handleRefreshAll = async () => {
-    setRefreshAll(true)
-    setError('')
-    const connected = accounts.filter(a => a.status === 'connected' || a.status === 'expired')
-    const failed = []
-    for (const acc of connected) {
-      try {
-        const rUrl = companyId ? `/social/accounts/${acc.id}/refresh?companyId=${companyId}` : `/social/accounts/${acc.id}/refresh`
-        const res = await authFetch(rUrl, { method: 'POST' })
-        if (!res.ok) throw new Error()
-        const updated = await res.json()
-        setAccounts(prev => prev.map(a => a.id === acc.id ? { ...a, ...updated } : a))
-      } catch {
-        failed.push(acc.username || acc.platform) // continua para as demais
-      }
-    }
-    if (failed.length) setError(`Não foi possível renovar: ${failed.join(', ')}. Tente reconectar essas contas.`)
-    setRefreshAll(false)
   }
 
   const isAuthenticated = Boolean(localStorage.getItem('hs-token'))
@@ -375,122 +329,6 @@ export default function RedesTab() {
       </div>
 
       {profileFeedback && <p role="status">{profileFeedback}</p>}
-
-      {/* ── Painel de tokens ── */}
-      {accounts.length > 0 && (
-        <div className="set-tokens">
-          <div className="set-tokens__head">
-            <div className="set-tokens__title">
-              <LuKey size={16} />
-              <strong>Status dos tokens</strong>
-              <span className="set-tokens__subtitle">Renovação automática antes do vencimento — use o botão para forçar agora</span>
-            </div>
-            <button
-              type="button"
-              className="set-tokens__refresh-all"
-              onClick={handleRefreshAll}
-              disabled={refreshAll || !canManage}
-              title={!canManage ? 'Você não tem permissão para gerenciar redes desta equipe' : undefined}
-            >
-              {refreshAll
-                ? <LuLoader size={13} className="spin" />
-                : <LuRefreshCw size={13} />}
-              Renovar todos
-            </button>
-          </div>
-
-          <div className="set-tokens__table">
-            <div className="set-tokens__row set-tokens__row--header">
-              <span>Plataforma</span>
-              <span>Token expira em</span>
-              <span>Refresh token</span>
-              <span>Última renovação</span>
-              <span>Status</span>
-              <span></span>
-            </div>
-
-            {accounts.map(acc => {
-              const Icon = { instagram: FaInstagram, tiktok: FaTiktok, youtube: FaYoutube, facebook: FaFacebook, linkedin: FaLinkedin }[acc.platform]
-              const color = networkColor(acc.platform, theme)
-              const now = new Date()
-              const expiresAt = acc.tokenExpiresAt ? new Date(acc.tokenExpiresAt) : null
-              const msLeft = expiresAt ? expiresAt - now : null
-
-              // O backend renova sozinho ~30 min antes do vencimento. Token curto
-              // (YouTube dura 1h) é normal; só vira problema se passar desse ponto
-              // sem renovar.
-              let tokenHealth = 'ok'
-              let expiryLabel = '—'
-              if (expiresAt === null) {
-                tokenHealth = 'unknown'
-                expiryLabel = 'Sem expiração'
-              } else if (msLeft < 0) {
-                tokenHealth = 'expired'
-                expiryLabel = 'Expirado'
-              } else {
-                if (msLeft < AUTO_REFRESH_BUFFER_MS) tokenHealth = 'warning'
-                if (msLeft < 3600000) expiryLabel = `${Math.max(1, Math.floor(msLeft / 60000))} min`
-                else if (msLeft < 2 * 86400000) expiryLabel = `${Math.floor(msLeft / 3600000)}h`
-                else expiryLabel = `${Math.floor(msLeft / 86400000)} dias`
-              }
-
-              const refreshExpires = acc.refreshTokenExpiresAt ? new Date(acc.refreshTokenExpiresAt) : null
-              const refreshDays = refreshExpires ? Math.ceil((refreshExpires - now) / 86400000) : null
-              const refreshLabel = acc.hasRefreshToken
-                ? (refreshDays !== null ? (refreshDays > 0 ? `${refreshDays}d` : 'Expirado') : 'Disponível')
-                : 'Indisponível'
-
-              const updatedAt = acc.updatedAt ? new Date(acc.updatedAt) : null
-              const updatedLabel = updatedAt
-                ? updatedAt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-                : '—'
-
-              const isRefreshing = refreshing === acc.id
-
-              return (
-                <div key={acc.id} className={`set-tokens__row set-tokens__row--${tokenHealth}`}>
-                  <span className="set-tokens__platform">
-                    {Icon && <Icon size={14} style={{ color }} />}
-                    {acc.username || acc.platform}
-                  </span>
-                  <span className={`set-tokens__expiry set-tokens__expiry--${tokenHealth}`}>
-                    {tokenHealth === 'expired' && <LuCircleX size={13} />}
-                    {tokenHealth === 'critical' && <LuClockAlert size={13} />}
-                    {tokenHealth === 'warning' && <LuCircleAlert size={13} />}
-                    {(tokenHealth === 'ok' || tokenHealth === 'unknown') && <LuCircleCheck size={13} />}
-                    {expiryLabel}
-                  </span>
-                  <span className={`set-tokens__refresh-status ${!acc.hasRefreshToken ? 'set-tokens__refresh-status--none' : ''}`}>
-                    {refreshLabel}
-                  </span>
-                  <span className="set-tokens__updated">{updatedLabel}</span>
-                  <span className={`set-tokens__badge set-tokens__badge--${tokenHealth}`}>
-                    {tokenHealth === 'expired' ? 'Expirado'
-                      : tokenHealth === 'critical' ? 'Crítico'
-                      : tokenHealth === 'warning' ? 'Atenção'
-                      : tokenHealth === 'unknown' ? 'Sem data'
-                      : 'OK'}
-                  </span>
-                  <span>
-                    <button
-                      type="button"
-                      className="set-tokens__btn"
-                      onClick={() => handleRefreshToken(acc.id)}
-                      disabled={isRefreshing || refreshAll || !canManage}
-                      title={!canManage ? 'Você não tem permissão para gerenciar redes desta equipe' : 'Forçar renovação do token agora'}
-                    >
-                      {isRefreshing
-                        ? <LuLoader size={12} className="spin" />
-                        : <LuRefreshCw size={12} />}
-                      Renovar
-                    </button>
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
 
       <div className="set-net-bottom">
         <div className="set-card set-perms">
