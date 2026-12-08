@@ -37,15 +37,9 @@ const NETWORK_ICONS = {
 
 const NETWORK_IDS = ['instagram', 'tiktok', 'youtube', 'facebook', 'linkedin']
 
-// Rótulos exibidos pra cada privacy_level que o TikTok pode retornar no
-// creator_info. Algumas contas (ex: menores de idade) não recebem todas —
-// só mostramos as que vierem na resposta.
-const TIKTOK_PRIVACY_LABELS = {
-  PUBLIC_TO_EVERYONE: 'Público',
-  MUTUAL_FOLLOW_FRIENDS: 'Amigos',
-  FOLLOWER_OF_CREATOR: 'Seguidores',
-  SELF_ONLY: 'Somente eu',
-}
+// App do TikTok ainda não auditado: a API só aceita posts privados (SELF_ONLY).
+// shortcut: fixo no front; quando o app for auditado, voltar a ler creator_info e oferecer as opções.
+const TIKTOK_PRIVACY_LEVEL = 'SELF_ONLY'
 
 // Estrutura padrão pra conteúdo de uma rede (mídia é compartilhada em form.media)
 const emptyNetworkContent = () => ({ title: '', content: '' })
@@ -138,52 +132,6 @@ export default function Composer() {
     return () => clearTimeout(t)
   }, [submitResult, loading, navigate])
 
-  // Opções de privacidade do TikTok (público/amigos/seguidores/privado) — vêm
-  // da própria conta conectada (creator_info), nunca são fixas no front: uma
-  // conta pode não ter todas as opções disponíveis (ex: contas de menor de idade).
-  const [tiktokCreatorInfo, setTiktokCreatorInfo] = useState(null)
-  const [tiktokCreatorInfoLoading, setTiktokCreatorInfoLoading] = useState(false)
-  const [tiktokCreatorInfoError, setTiktokCreatorInfoError] = useState('')
-
-  // Ao selecionar TikTok, busca do backend quais privacy_level essa conta
-  // específica pode usar (o TikTok exige consultar isso antes de publicar —
-  // nunca oferecer uma opção que a conta não suporta). Também aplica a
-  // primeira opção como default se o usuário ainda não escolheu nenhuma.
-  useEffect(() => {
-    if (!form.networks.includes('tiktok') || tiktokCreatorInfo || tiktokCreatorInfoLoading) return
-    setTiktokCreatorInfoLoading(true)
-    setTiktokCreatorInfoError('')
-    authFetch(withCompany('/posts/tiktok/creator-info'))
-      .then(async res => {
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}))
-          throw new Error(err.message || err.detail || 'Não foi possível carregar as opções de privacidade do TikTok.')
-        }
-        return res.json()
-      })
-      .then(payload => {
-        const info = payload?.data || null
-        setTiktokCreatorInfo(info)
-        const options = info?.privacy_level_options || []
-        if (options.length > 0) {
-          setForm(f => {
-            const current = f.contentByNetwork['tiktok']
-            if (current?.privacyLevel) return f
-            return {
-              ...f,
-              contentByNetwork: {
-                ...f.contentByNetwork,
-                tiktok: { ...(current || emptyNetworkContent()), privacyLevel: options[0] },
-              },
-            }
-          })
-        }
-      })
-      .catch(err => setTiktokCreatorInfoError(err.message))
-      .finally(() => setTiktokCreatorInfoLoading(false))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.networks])
-
   // Edição e duplicação carregam o mesmo post de origem.
   useEffect(() => {
     if (!sourceId) return
@@ -206,7 +154,6 @@ export default function Composer() {
               ? post.title === 'Sem título' ? '' : post.title || ''
               : '',
             content: post.content || '',
-            ...(n === 'tiktok' && post.tiktokPrivacyLevel ? { privacyLevel: post.tiktokPrivacyLevel } : {}),
           }
         })
         const scheduledFor = post.scheduledFor?.slice(0, 16) || ''
@@ -581,7 +528,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
       mediaUrl: urls.length > 0 ? urls.join(',') : null,
       scheduledAt: toIso(form.scheduledFor),
       socialAccountIds,
-      tiktokPrivacyLevel: form.contentByNetwork.tiktok?.privacyLevel || null,
+      tiktokPrivacyLevel: form.networks.includes('tiktok') ? TIKTOK_PRIVACY_LEVEL : null,
       contentTypes,
       recurrence: form.recurrence || null,
     }
@@ -782,10 +729,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           const fd = new FormData()
           fd.append('video', videoFile)
           fd.append('title', videoTitle)
-          if (videoNetworks.includes('tiktok')) {
-            const tiktokPrivacyLevel = form.contentByNetwork['tiktok']?.privacyLevel
-            if (tiktokPrivacyLevel) fd.append('tiktokPrivacyLevel', tiktokPrivacyLevel)
-          }
+          if (videoNetworks.includes('tiktok')) fd.append('tiktokPrivacyLevel', TIKTOK_PRIVACY_LEVEL)
           if (!immediate) fd.append('scheduledAt', isoDate)
           if (!immediate && form.recurrence) fd.append('recurrence', form.recurrence)
           matchingIds.forEach(id => fd.append('socialAccountIds', id))
@@ -889,8 +833,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                     ? { INSTAGRAM: form.typesByNetwork.instagram } : {}),
                   ...(networks.includes('tiktok') ? { TIKTOK: 'photo' } : {}),
                 },
-                ...(networks.includes('tiktok') && form.contentByNetwork.tiktok?.privacyLevel
-                  ? { tiktokPrivacyLevel: form.contentByNetwork.tiktok.privacyLevel } : {}),
+                ...(networks.includes('tiktok') ? { tiktokPrivacyLevel: TIKTOK_PRIVACY_LEVEL } : {}),
               }),
             })
             if (!res.ok) {
@@ -1258,33 +1201,9 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                       {networkId === 'tiktok' && (
                         <div className="composer__type-privacy">
                           <span className="composer__type-group-label">Quem pode ver esse post no TikTok</span>
-                          {tiktokCreatorInfoLoading && (
-                            <p className="composer__type-insight">
-                              <LuLoaderCircle size={13} className="composer__ai-spin" />
-                              <span>Carregando as opções de privacidade da sua conta TikTok…</span>
-                            </p>
-                          )}
-                          {!tiktokCreatorInfoLoading && tiktokCreatorInfoError && (
-                            <p className="composer__type-warning">{tiktokCreatorInfoError}</p>
-                          )}
-                          {!tiktokCreatorInfoLoading && !tiktokCreatorInfoError && (
-                            <div className="composer__type-pills">
-                              {(tiktokCreatorInfo?.privacy_level_options || ['SELF_ONLY']).map(level => {
-                                const active = (form.contentByNetwork['tiktok']?.privacyLevel || tiktokCreatorInfo?.privacy_level_options?.[0]) === level
-                                return (
-                                  <button
-                                    key={level}
-                                    type="button"
-                                    className={`composer__type-pill${active ? ' composer__type-pill--active' : ''}`}
-                                    style={active ? { borderColor: networkColor('tiktok', theme), color: networkColor('tiktok', theme), background: `${networkColor('tiktok', theme)}10` } : {}}
-                                    onClick={() => updateNetworkField('tiktok', 'privacyLevel', level)}
-                                  >
-                                    {TIKTOK_PRIVACY_LABELS[level] || level}
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          )}
+                          <p className="composer__type-insight">
+                            <span><strong>Somente eu.</strong> Enquanto o app não passa pela auditoria do TikTok, os posts saem privados.</span>
+                          </p>
                         </div>
                       )}
                     </div>
@@ -1535,7 +1454,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         {(feedback || !duplicateReady) && <span className="composer__feedback">{feedback || 'Carregando publicação…'}</span>}
         {loading && uploadProgress > 0 && uploadProgress < 100 && (
           <div className="composer__upload-bar">
-            <div className="composer__upload-fill" style={{ width: `${uploadProgress}%` }} />
+            <div className="composer__upload-fill" style={{ transform: `scaleX(${uploadProgress / 100})` }} />
           </div>
         )}
 
