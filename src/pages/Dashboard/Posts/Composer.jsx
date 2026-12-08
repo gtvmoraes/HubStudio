@@ -47,26 +47,6 @@ const TIKTOK_PRIVACY_LABELS = {
   SELF_ONLY: 'Somente eu',
 }
 
-// Instagram/Facebook rejeitam fotos de feed fora da proporção 4:5–1.91:1
-// (retrato–paisagem). Reels/Stories têm faixas próprias, não entram aqui.
-const FEED_PHOTO_TYPES = { instagram: ['feed', 'carousel'], facebook: ['post'] }
-
-// Usado tanto na validação no momento do upload (MediaUploader) quanto na
-// checagem de segurança se a rede/tipo mudar depois que a imagem já foi anexada.
-function checkFeedAspectRatio(width, height, networks, typesByNetwork) {
-  const affected = networks.filter(n => FEED_PHOTO_TYPES[n]?.includes(typesByNetwork[n]))
-  if (affected.length === 0) return { valid: true }
-
-  const ratio = width / height
-  if (ratio >= 0.8 && ratio <= 1.91) return { valid: true }
-
-  const labels = affected.map(n => NETWORK_META[n].label).join(' e ')
-  return {
-    valid: false,
-    message: `Imagem com proporção ${ratio.toFixed(2)}:1 não é aceita pelo feed do ${labels} (precisa ficar entre 4:5 e 1.91:1). Recorte a imagem e tente de novo.`,
-  }
-}
-
 // Estrutura padrão pra conteúdo de uma rede (mídia é compartilhada em form.media)
 const emptyNetworkContent = () => ({ title: '', content: '' })
 
@@ -139,7 +119,6 @@ export default function Composer() {
   const [captionSeed, setCaptionSeed] = useState(aiIdea)   // usado só na 1ª abertura
   const [hashtagModalOpen, setHashtagModalOpen] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
-  const [imageDims, setImageDims] = useState({}) // { [mediaId]: { width, height } }
 
   // Tela de envio (SubmitOverlay): aberta do clique em Publicar/Agendar até o
   // usuário sair dela. O resultado de sucesso é gravado pelos fluxos; qualquer
@@ -165,20 +144,6 @@ export default function Composer() {
   const [tiktokCreatorInfo, setTiktokCreatorInfo] = useState(null)
   const [tiktokCreatorInfoLoading, setTiktokCreatorInfoLoading] = useState(false)
   const [tiktokCreatorInfoError, setTiktokCreatorInfoError] = useState('')
-
-  // Mede a resolução de cada imagem anexada (o Instagram/Facebook rejeitam
-  // posts de feed fora da proporção 4:5–1.91:1 — ver aspectRatioIssues abaixo)
-  useEffect(() => {
-    const images = form.media.filter(m => m.type === 'image' && !imageDims[m.id])
-    images.forEach(m => {
-      const img = new Image()
-      img.onload = () => {
-        setImageDims(prev => ({ ...prev, [m.id]: { width: img.naturalWidth, height: img.naturalHeight } }))
-      }
-      img.src = m.url
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.media])
 
   // Ao selecionar TikTok, busca do backend quais privacy_level essa conta
   // específica pode usar (o TikTok exige consultar isso antes de publicar —
@@ -468,18 +433,6 @@ export default function Composer() {
     })
   }, [form.networks, form.contentByNetwork, form.typesByNetwork])
 
-  // Rede de segurança: se a rede/tipo mudar DEPOIS que a imagem já foi anexada
-  // (a validação principal roda no upload, dentro do MediaUploader).
-  const aspectRatioIssues = useMemo(() => {
-    const imageItem = form.media.find(m => m.type === 'image')
-    if (!imageItem) return []
-    const dims = imageDims[imageItem.id]
-    if (!dims) return [] // ainda carregando a resolução da imagem
-
-    const check = checkFeedAspectRatio(dims.width, dims.height, form.networks, form.typesByNetwork)
-    return check.valid ? [] : [check]
-  }, [form.media, form.networks, form.typesByNetwork, imageDims])
-
   // Instagram Carrossel exige entre 2 e 10 imagens
   const carouselIssue = useMemo(() => {
     const isCarousel = form.networks.includes('instagram') && form.typesByNetwork.instagram === 'carousel'
@@ -491,7 +444,7 @@ export default function Composer() {
     return null
   }, [form.networks, form.typesByNetwork, form.media])
 
-  const canSubmit = hasNetworks && validationByNetwork.every(v => v.hasContent && v.hasTitle) && aspectRatioIssues.length === 0 && !carouselIssue
+  const canSubmit = hasNetworks && validationByNetwork.every(v => v.hasContent && v.hasTitle) && !carouselIssue
 
   // Interseção dos formatos de imagem aceitos por todas as redes selecionadas
   const allowedImageMimeTypes = useMemo(() => {
@@ -546,11 +499,6 @@ export default function Composer() {
     setFeedback(`Formato não suportado pelas redes selecionadas: ${names}. Aceitos: ${formatsAllowed}.`)
     setTimeout(() => setFeedback(''), 5000)
   }
-
-  // Impede a imagem de entrar na galeria se a proporção não servir pra
-  // nenhuma rede/tipo selecionado (em vez de só avisar depois de já anexada).
-  const validateImageAspect = (width, height) =>
-    checkFeedAspectRatio(width, height, form.networks, form.typesByNetwork)
 
   const handleAspectRejected = (rejectedFiles, message) => {
     const names = rejectedFiles.map(f => f.name).join(', ')
@@ -1477,15 +1425,9 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                 onChange={handleMediaChange}
                 allowedImageMimeTypes={allowedImageMimeTypes}
                 onRejected={allowedImageMimeTypes ? handleMediaRejected : null}
-                validateImage={validateImageAspect}
                 onAspectRejected={handleAspectRejected}
                 onSizeRejected={handleAspectRejected}
               />
-              {aspectRatioIssues.map((issue, idx) => (
-                <p key={idx} className="composer__type-warning">
-                  {issue.message}
-                </p>
-              ))}
               {carouselIssue && (
                 <p className="composer__type-warning">{carouselIssue}</p>
               )}
