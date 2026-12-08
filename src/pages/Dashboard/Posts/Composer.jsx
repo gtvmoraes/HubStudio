@@ -746,14 +746,16 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         PLATFORM_IMAGE_TYPES[n]?.[form.typesByNetwork[n]] === null
       )
 
-      // Redes por URL (Instagram/Facebook/LinkedIn) que NÃO são vídeo —
+      // TikTok foto vai junto das redes por URL (mesmas imagens do /posts/media),
+      // senão virava um post à parte do das outras redes
+      const tiktokPhotoSelected = form.networks.includes('tiktok') && tiktokType === 'photo'
+
+      // Redes por URL (Instagram/Facebook/LinkedIn/TikTok foto) que NÃO são vídeo —
       // essas já foram roteadas pra videoNetworks acima.
       const urlNetworks = form.networks.filter(n =>
-        ['instagram', 'facebook', 'linkedin'].includes(n) && !videoNetworks.includes(n)
+        (['instagram', 'facebook', 'linkedin'].includes(n) || (n === 'tiktok' && tiktokPhotoSelected))
+        && !videoNetworks.includes(n)
       )
-
-      // TikTok foto (fluxo separado)
-      const tiktokPhotoSelected = form.networks.includes('tiktok') && tiktokType === 'photo'
 
       const isoDate = effectiveDate.length === 16 ? effectiveDate + ':00' : effectiveDate
 
@@ -782,63 +784,6 @@ const xhrUpload = (endpoint, formData, onProgress) =>
         }
         if (problems.length > 0) {
           setFeedback(`Nada foi publicado. Ajuste antes de enviar — ${problems.join('; ')}.`)
-          setLoading(false)
-          return
-        }
-      }
-
-      // ── Fluxo de FOTOS (TikTok Photo) ──────────────────────────────
-      if (tiktokPhotoSelected) {
-        const imageItems = form.media.filter(m => m.type === 'image' && m.file)
-        if (imageItems.length === 0) {
-          setFeedback('Selecione ao menos uma imagem para publicar no TikTok.')
-          setLoading(false)
-          return
-        }
-        try {
-          const accounts = await getSocialAccounts(companyId)
-          const matchingIds = accounts
-            .filter(a => (a.platform || '').toLowerCase() === 'tiktok')
-            .map(a => a.id)
-
-          if (matchingIds.length === 0) {
-            setFeedback('Nenhuma conta TikTok conectada. Vá em Configurações > Redes.')
-            setLoading(false)
-            return
-          }
-
-          const tiktokContent = form.contentByNetwork['tiktok'] || {}
-          const photoTitle = tiktokContent.title || tiktokContent.content?.slice(0, 60) || ''
-          const immediate = !form.scheduledFor
-          if (!(immediate ? canScheduleDirectly : canCreatePost)) {
-            setFeedback(`Você não tem permissão para ${immediate ? 'publicar' : 'agendar'} em ${activeContext.name}.`)
-            setLoading(false)
-            return
-          }
-          const fd = new FormData()
-          imageItems.forEach(item => fd.append('photos', item.file))
-          fd.append('title', photoTitle)
-          if (tiktokContent.privacyLevel) fd.append('tiktokPrivacyLevel', tiktokContent.privacyLevel)
-          if (!immediate) fd.append('scheduledAt', isoDate)
-          if (!immediate && form.recurrence) fd.append('recurrence', form.recurrence)
-          matchingIds.forEach(id => fd.append('socialAccountIds', id))
-
-          setFeedback('Enviando fotos…')
-          await xhrUpload(withCompany(immediate ? '/posts/publish/photo' : '/posts/schedule/photo'), fd, pct => {
-            setUploadProgress(pct)
-            setFeedback(pct < 100 ? `Enviando fotos… ${pct}%` : (immediate ? 'Publicando no TikTok…' : 'Registrando agendamento…'))
-          })
-
-          notifyScheduled(!form.scheduledFor)
-
-          // Se também há vídeo ou redes por URL (Instagram/Facebook/LinkedIn), continua; senão, sai.
-          // Antes só olhava o vídeo e as redes por URL selecionadas junto eram descartadas.
-          if (videoNetworks.length === 0 && urlNetworks.length === 0) {
-            setLoading(false)
-            return
-          }
-        } catch (err) {
-          setFeedback(`Erro ao publicar fotos: ${err.message}`)
           setLoading(false)
           return
         }
@@ -937,6 +882,12 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           const instagramIsStory = form.networks.includes('instagram') && form.typesByNetwork['instagram'] === 'story'
           const imageItems = form.media.filter(m => m.type === 'image' && m.file)
 
+          if (urlNetworks.includes('tiktok') && imageItems.length === 0) {
+            throw new Error('Selecione ao menos uma imagem para publicar no TikTok.')
+          }
+          if (urlNetworks.includes('tiktok') && imageItems.length > 35) {
+            throw new Error('O TikTok aceita no máximo 35 imagens por post.')
+          }
           if (instagramIsStory && imageItems.length > 10) {
             throw new Error('Envie no máximo 10 imagens por sequência de Stories.')
           }
@@ -982,10 +933,14 @@ const xhrUpload = (endpoint, formData, onProgress) =>
                 mediaUrl,
                 ...(immediate ? {} : { scheduledAt: isoDate, recurrence: form.recurrence || null }),
                 socialAccountIds: matchingIds,
-                // Sem isso o backend não sabe que é Story e publica no feed
-                ...(networks.includes('instagram') && form.typesByNetwork.instagram
-                  ? { contentTypes: { INSTAGRAM: form.typesByNetwork.instagram } }
-                  : {}),
+                // Sem isso o backend não sabe que é Story (Instagram) ou foto (TikTok)
+                contentTypes: {
+                  ...(networks.includes('instagram') && form.typesByNetwork.instagram
+                    ? { INSTAGRAM: form.typesByNetwork.instagram } : {}),
+                  ...(networks.includes('tiktok') ? { TIKTOK: 'photo' } : {}),
+                },
+                ...(networks.includes('tiktok') && form.contentByNetwork.tiktok?.privacyLevel
+                  ? { tiktokPrivacyLevel: form.contentByNetwork.tiktok.privacyLevel } : {}),
               }),
             })
             if (!res.ok) {
@@ -1001,7 +956,8 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           // as demais (Facebook) recebem só a primeira imagem
           const multiNetworks = urlNetworks.filter(n =>
             (n === 'instagram' && (instagramIsCarousel || (instagramIsStory && urls.length > 1))) ||
-            (n === 'linkedin' && urls.length > 1)
+            (n === 'linkedin' && urls.length > 1) ||
+            (n === 'tiktok' && urls.length > 1)
           )
           const singleNetworks = urlNetworks.filter(n => !multiNetworks.includes(n))
           // Cada lote é um post próprio no backend: a falha de um não pode impedir
@@ -1029,7 +985,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
           }
 
           if (!published) {
-            setFeedback('Nenhuma conta Instagram/Facebook/LinkedIn conectada. Vá em Configurações > Redes.')
+            setFeedback('Nenhuma conta Instagram/Facebook/LinkedIn/TikTok conectada. Vá em Configurações > Redes.')
             setLoading(false)
             return
           }
