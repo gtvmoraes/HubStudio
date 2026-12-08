@@ -6,15 +6,9 @@ import {
 import { dashFadeUp as fadeUp } from '../../../../styles/animations'
 import { SkeletonBlock } from './CardSkeleton'
 import AnimatedNumber from '../../../../components/AnimatedNumber/AnimatedNumber'
-import { allowedGranularities, buildEngagementSeries } from '../../../../utils/engagementSeries'
+import { LuCalendarRange } from 'react-icons/lu'
+import { buildEngagementSeries, rangeLabel, RANGE_OPTIONS, DEFAULT_RANGE } from '../../../../utils/engagementSeries'
 import { formatNumber } from '../../../../utils/number'
-
-// Onde cada agrupamento passa a existir no filtro de período do topo
-const UNLOCK_HINT = {
-  daily:   'Para ver por dia, selecione 24 horas, 7 dias ou Este mês',
-  weekly:  'Semanal aparece a partir de "Este mês" no período do topo',
-  monthly: 'Mensal aparece em "Geral" no período do topo',
-}
 
 const GRANULARITIES = [
   { label: 'Diário',  value: 'daily' },
@@ -53,13 +47,17 @@ function MetricTooltip({ active, payload, color, metricLabel }) {
 export default function EngagementChart({ data: rawData, network, overviewLikes, period = 'all', granularity, onGranularityChange }) {
   const isLoading = rawData === undefined
   const [metricKey, setMetricKey] = useState('views')
-  // Em "Geral" corta os anos de buckets zerados antes da primeira atividade
+  // Janela do gráfico, por agrupamento: Diário = mês atual, Semanal = 12
+  // semanas, Mensal = o ano atual; "Ampliar" estende cada uma
+  const [spans, setSpans] = useState(DEFAULT_RANGE)
+  const span = spans[granularity] ?? DEFAULT_RANGE[granularity]
   const data = useMemo(
-    () => (isLoading ? undefined : buildEngagementSeries(rawData, { period, granularity })),
-    [rawData, isLoading, period, granularity]
+    () => (isLoading ? undefined : buildEngagementSeries(rawData, { granularity, span })),
+    [rawData, isLoading, granularity, span]
   )
   const isEmpty = !data || data.length === 0
-  const allowed = allowedGranularities(period)
+  // Meses que ainda não chegaram (Mensal) não entram em média/pico
+  const pastData = useMemo(() => (data ?? []).filter(d => !d.future), [data])
 
   // Pontos de seguidores com coleta (antes da primeira coleta o backend manda null)
   const followerPoints = useMemo(() => (data ?? []).filter(d => d.followers != null), [data])
@@ -96,12 +94,12 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
       if (!followerPoints.length) return null
       return { change: followerPoints[followerPoints.length - 1].followers - followerPoints[0].followers }
     }
-    const vals = data.map(d => d[metricKey] || 0)
+    const vals = pastData.map(d => d[metricKey] || 0)
     return {
       avg: vals.reduce((a, b) => a + b, 0) / vals.length,
       max: Math.max(...vals),
     }
-  }, [data, metricKey, metric, followerPoints, changeMetric])
+  }, [data, pastData, metricKey, metric, followerPoints, changeMetric])
 
   return (
     <motion.div
@@ -111,22 +109,40 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
       <div className="chart-card__header">
         <h3>Engajamento ao longo do tempo</h3>
         <div className="chart-card__period">
-          {GRANULARITIES.map(g => {
-            const disabled = !allowed.includes(g.value)
-            return (
+          {GRANULARITIES.map(g => (
             <button
               key={g.value}
               type="button"
-              disabled={disabled}
-              title={disabled ? UNLOCK_HINT[g.value] : undefined}
-              aria-label={disabled ? `${g.label} — ${UNLOCK_HINT[g.value]}` : undefined}
               className={`chart-card__period-btn ${granularity === g.value ? 'chart-card__period-btn--active' : ''}`}
               onClick={() => onGranularityChange(g.value)}
             >
               {g.label}
             </button>
-            )
-          })}
+          ))}
+        </div>
+      </div>
+
+      {/* Qual janela o gráfico mostra + opção de ampliar */}
+      <div className="eng-range">
+        <span className="eng-range__label">
+          <LuCalendarRange size={14} />
+          {rangeLabel(granularity, span)}
+        </span>
+        <div className="eng-range__zoom" role="group" aria-label="Ampliar intervalo do gráfico">
+          <span>Ampliar</span>
+          <div className="chart-card__period">
+            {RANGE_OPTIONS[granularity].map(o => (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={span === o.value}
+                className={`chart-card__period-btn ${span === o.value ? 'chart-card__period-btn--active' : ''}`}
+                onClick={() => setSpans(prev => ({ ...prev, [granularity]: o.value }))}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -134,10 +150,11 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
       <div className="eng-metrics">
         {METRICS.map(m => {
           const showOverviewLikes = m.key === 'likes' && period === 'all' && overviewLikes != null
+            && granularity === 'monthly' && span === 0
           const value = showOverviewLikes ? overviewLikes : totals[m.key]
           const caption = m.level ? 'atual'
             : showOverviewLikes ? 'total geral'
-            : m.key === 'publications' ? 'no período' : 'dos posts publicados no período'
+            : m.key === 'publications' ? 'no intervalo' : 'dos posts publicados no intervalo'
           return (
           <button
             key={m.key}
@@ -162,7 +179,7 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
       {isLoading ? (
         <div style={{ paddingTop: 8 }}><SkeletonBlock height={232} /></div>
       ) : isEmpty ? (
-        <div className="chart-card__empty">Sem dados para o período selecionado.</div>
+        <div className="chart-card__empty">Sem dados neste intervalo. Tente ampliar.</div>
       ) : (
         <>
           {stats && metric.level && (

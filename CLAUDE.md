@@ -203,7 +203,7 @@ autor, numa nova data, ou publicando agora se a data passou) e rejeita com motiv
 - `FollowersCard.jsx` — soma seguidores/inscritos de Instagram+TikTok+YouTube; detalha por rede só quando há mais de uma no total (filtro de rede reduz pra 1).
 - `AudienceCard.jsx` — demografia da audiência: faixa etária (barras), gênero (barra dividida) e top localizações.
 - `BestTimeCard.jsx` — destaque do pico de engajamento + lista das 3 alternativas + CTA de agendamento.
-- `EngagementChart.jsx` — area chart com gradiente + seletor de métrica (Visualizações/Curtidas/Comentários) e toggle Diário/Semanal/Mensal.
+- `EngagementChart.jsx` — area chart com gradiente + seletor de métrica e toggle Diário/Semanal/Mensal. **Não segue o período do topo**: tem janela própria (Diário = mês atual, Semanal = últimas 12 semanas, Mensal = jan–dez do ano), mostrada acima dos cards com a opção "Ampliar" (3/6 meses, 26/52 semanas, 2/3 anos/Tudo). Busca `period=all` e recorta no front (`buildEngagementSeries`/`rangeLabel` em `src/utils/engagementSeries.js`).
 - `NetworkComparison.jsx` — mini-cards comparando crescimento por rede (cores via `networkColor`).
 - `ContentReachCard.jsx` — barras de progresso por tipo de conteúdo.
 - `TopPostsCard.jsx` — top 5 publicações.

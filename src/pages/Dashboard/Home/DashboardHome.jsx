@@ -36,7 +36,6 @@ import SchedulesCard from './components/SchedulesCard'
 import { showToast } from '../../../components/Toast'
 import ActivityFeed from './components/ActivityFeed'
 
-import { allowedGranularities } from '../../../utils/engagementSeries'
 import './DashboardHome.css'
 
 // Ordem padrão dos blocos em cada coluna. Cada id é renderizado pelo registry
@@ -104,10 +103,9 @@ export default function DashboardHome() {
 
   const [period, setPeriod] = useState('all')
   const [network, setNetwork] = useState('all')
-  const [granularityChoice, setGranularity] = useState('daily')
-  // Granularidade que não combina com o período (ex.: Mensal em 7 dias) cai pra primeira válida
-  const allowedGran = allowedGranularities(period)
-  const granularity = allowedGran.includes(granularityChoice) ? granularityChoice : allowedGran[0]
+  // O gráfico de engajamento tem janela própria (ver EngagementChart), então
+  // não segue o período do topo: busca o histórico e recorta no front
+  const [granularity, setGranularity] = useState('daily')
 
   const [feedback, setFeedback] = useState({})
   const [showCalendarModal, setShowCalendarModal] = useState(false)
@@ -169,7 +167,7 @@ export default function DashboardHome() {
   // de período quanto de rede — antes ignoravam os dois filtros por completo.
   const loadFilteredData = () => Promise.all([
     getStats(period, network, companyId).then(setStats),
-    getEngagementData(granularity, network, companyId, period).then(setEngagement),
+    getEngagementData(granularity, network, companyId, 'all').then(setEngagement),
     getTopPosts(period, network, companyId).then(setTopPosts),
     getContentReach(period, network, companyId).then(setContentReach),
     getBestTimes(period, network, companyId).then(setBestTimes),
@@ -211,11 +209,11 @@ export default function DashboardHome() {
   useEffect(() => {
     let cancelled = false
     setEngagement(undefined)
-    getEngagementData(granularity, network, companyId, period).then(data => {
+    getEngagementData(granularity, network, companyId, 'all').then(data => {
       if (!cancelled) setEngagement(data)
     })
     return () => { cancelled = true }
-  }, [granularity, network, companyId, period])
+  }, [granularity, network, companyId])
 
   useEffect(() => {
     getContentReach(period, network, companyId).then(setContentReach)

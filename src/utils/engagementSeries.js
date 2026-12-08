@@ -3,16 +3,28 @@
 const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const MONTHS_LONG = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
-// Granularidades que fazem sentido em cada período: "Mensal" em 7 dias daria
-// um ponto só, "Semanal" em 24h também.
-const GRANULARITIES_BY_PERIOD = {
-  '24h': ['daily'],
-  '7d':  ['daily'],
-  '30d': ['daily', 'weekly'],
-  all:   ['weekly', 'monthly'],
+// Janela do gráfico por agrupamento (independe do período do topo) e as
+// opções de "Ampliar". Diário: meses (1 = mês atual); Semanal: semanas;
+// Mensal: anos (1 = jan–dez do ano atual; 0 = todo o histórico).
+export const RANGE_OPTIONS = {
+  daily: [
+    { value: 1, label: 'Este mês' },
+    { value: 3, label: '3 meses' },
+    { value: 6, label: '6 meses' },
+  ],
+  weekly: [
+    { value: 12, label: '12 semanas' },
+    { value: 26, label: '26 semanas' },
+    { value: 52, label: '52 semanas' },
+  ],
+  monthly: [
+    { value: 1, label: 'Este ano' },
+    { value: 2, label: '2 anos' },
+    { value: 3, label: '3 anos' },
+    { value: 0, label: 'Tudo' },
+  ],
 }
-export const allowedGranularities = (period) =>
-  GRANULARITIES_BY_PERIOD[period] || GRANULARITIES_BY_PERIOD.all
+export const DEFAULT_RANGE = { daily: 1, weekly: 12, monthly: 1 }
 
 const MONTH_BY_NAME = Object.fromEntries(MONTHS_SHORT.map((m, i) => [m, i]))
 const fullYear = (y) => (String(y).length === 2 ? 2000 + Number(y) : Number(y))
@@ -113,33 +125,50 @@ export function formatTooltipDate(date, granularity) {
   return granularity === 'weekly' ? `Semana de ${base}` : base
 }
 
-/**
- * "Geral" mostra só o ano corrente (de 1º de janeiro até hoje). Uma semana que
- * começa no fim de dezembro e termina já em janeiro entra.
- */
-export function inCurrentYear(date, granularity, now = new Date()) {
-  if (!date) return true // rótulo sem data conhecida: não dá pra julgar, mantém
-  const start = new Date(now.getFullYear(), 0, 1)
-  const end = granularity === 'weekly'
-    ? new Date(date.getFullYear(), date.getMonth(), date.getDate() + 6)
-    : date
-  return end >= start
-}
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
+const dayMonth = (d) => `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`
 
 /**
- * Série pronta pro gráfico. Em "Geral": limita ao ano corrente e corta os
- * buckets vazios do começo. Adiciona os rótulos formatados (`tick`, `fullDate`).
+ * Série pronta pro gráfico, recortada na janela escolhida:
+ *   daily   → do dia 1º de (span - 1) meses atrás até hoje
+ *   weekly  → as últimas `span` semanas
+ *   monthly → jan de (ano atual - span + 1) até dez do ano atual (os meses que
+ *             ainda não chegaram entram vazios, `future: true`); span 0 = tudo
+ * Janela sem nenhuma atividade → []. Adiciona `tick` e `fullDate`.
  */
-export function buildEngagementSeries(rows, { period, granularity, now = new Date() }) {
+export function buildEngagementSeries(rows, { granularity, span = DEFAULT_RANGE[granularity], now = new Date() }) {
   const raw = Array.isArray(rows) ? rows : []
   // O ano dos rótulos sem ano é deduzido com a série inteira, antes de cortar
   const allDates = resolveDates(raw.map(d => parseBucketParts(d.date, granularity)), now)
-  let items = raw.map((row, i) => ({ row, date: allDates[i] }))
-  if (period === 'all') {
-    items = items.filter(it => inCurrentYear(it.date, granularity, now))
+  let items = raw
+    .map((row, i) => ({ row, date: allDates[i] }))
+    .filter(it => !it.date || it.date <= now)
+
+  if (granularity === 'daily') {
+    const start = new Date(now.getFullYear(), now.getMonth() - (span - 1), 1)
+    items = items.filter(it => !it.date || it.date >= start)
+  } else if (granularity === 'weekly') {
+    items = items.slice(-span)
+  } else if (span > 0) {
+    const start = new Date(now.getFullYear() - span + 1, 0, 1)
+    items = items.filter(it => !it.date || it.date >= start)
+  } else {
     const first = items.findIndex(it => !isEmptyBucket(it.row))
     items = first === -1 ? [] : items.slice(first)
   }
+
+  if (!items.some(it => !isEmptyBucket(it.row))) return []
+
+  // Mensal: completa o ano atual até dezembro
+  if (granularity === 'monthly') {
+    const last = items[items.length - 1]?.date
+    if (last) {
+      for (let m = last.getMonth() + 1; last.getFullYear() === now.getFullYear() && m <= 11; m++) {
+        items.push({ row: { date: null, future: true }, date: new Date(now.getFullYear(), m, 1) })
+      }
+    }
+  }
+
   const years = new Set(items.filter(it => it.date).map(it => it.date.getFullYear()))
   const multiYear = years.size > 1
   return items.map(({ row: d, date }) => ({
@@ -147,4 +176,24 @@ export function buildEngagementSeries(rows, { period, granularity, now = new Dat
     tick: date ? formatTick(date, granularity, multiYear) : String(d.date ?? ''),
     fullDate: date ? formatTooltipDate(date, granularity) : String(d.date ?? ''),
   }))
+}
+
+/** Texto da janela mostrada, ex.: "Dezembro de 2026", "Últimas 12 semanas · 15 set a 8 dez". */
+export function rangeLabel(granularity, span = DEFAULT_RANGE[granularity], now = new Date()) {
+  const y = now.getFullYear()
+  if (granularity === 'daily') {
+    const start = new Date(y, now.getMonth() - (span - 1), 1)
+    if (span === 1) return `${cap(MONTHS_LONG[now.getMonth()])} de ${y}`
+    return start.getFullYear() === y
+      ? `${cap(MONTHS_LONG[start.getMonth()])} a ${MONTHS_LONG[now.getMonth()]} de ${y}`
+      : `${cap(MONTHS_LONG[start.getMonth()])} de ${start.getFullYear()} a ${MONTHS_LONG[now.getMonth()]} de ${y}`
+  }
+  if (granularity === 'weekly') {
+    // segunda-feira da semana de `span - 1` semanas atrás
+    const monday = new Date(y, now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 7 * (span - 1))
+    return `Últimas ${span} semanas · ${dayMonth(monday)} a ${dayMonth(now)}`
+  }
+  if (span === 0) return 'Todo o histórico'
+  if (span === 1) return `Janeiro a dezembro de ${y}`
+  return `${y - span + 1} a ${y}`
 }

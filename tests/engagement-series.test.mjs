@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  parseBucketDate, parseBucketParts, resolveDates, trimLeadingEmpty, allowedGranularities, formatTick, buildEngagementSeries,
+  parseBucketDate, parseBucketParts, resolveDates, trimLeadingEmpty, formatTick, buildEngagementSeries, rangeLabel,
 } from '../src/utils/engagementSeries.js'
 
 test('Geral preserves a measured zero and keeps gaps after it', () => {
@@ -41,7 +41,7 @@ test('missing years are filled backwards from today, crossing the new year', () 
 test('the chart from the bug report now shows real recent dates', () => {
   const now = new Date(2026, 11, 4, 12)
   const rows = ['01/08', '01/09', '01/10', '01/11', '01/12'].map(date => ({ date, views: 10 }))
-  const series = buildEngagementSeries(rows, { period: '30d', granularity: 'daily', now })
+  const series = buildEngagementSeries(rows, { granularity: 'daily', span: 6, now })
   assert.deepEqual(series.map(s => s.tick), ['01 ago', '01 set', '01 out', '01 nov', '01 dez'])
   assert.equal(series[4].fullDate, '1 de dezembro de 2026')
 })
@@ -59,19 +59,6 @@ test('"Geral" drops the years of empty buckets before the first activity', () =>
   assert.equal(trimLeadingEmpty([{ views: 0, followers: 10 }]).length, 1)
 })
 
-test('short periods keep the whole window (only "Geral" is trimmed)', () => {
-  const rows = [{ date: '01/12/26', views: 0, followers: null }, { date: '02/12/26', views: 3, followers: null }]
-  assert.equal(buildEngagementSeries(rows, { period: '7d', granularity: 'daily' }).length, 2)
-  assert.equal(buildEngagementSeries(rows, { period: 'all', granularity: 'daily' }).length, 1)
-})
-
-test('granularities that make sense for each period', () => {
-  assert.deepEqual(allowedGranularities('24h'), ['daily'])
-  assert.deepEqual(allowedGranularities('7d'), ['daily'])
-  assert.deepEqual(allowedGranularities('30d'), ['daily', 'weekly'])
-  assert.deepEqual(allowedGranularities('all'), ['weekly', 'monthly'])
-})
-
 test('axis labels follow the granularity and add the year only across years', () => {
   const d = new Date(2026, 11, 5)
   assert.equal(formatTick(d, 'daily'), '05 dez')
@@ -79,29 +66,53 @@ test('axis labels follow the granularity and add the year only across years', ()
   assert.equal(formatTick(d, 'monthly'), 'dez/26')
   const series = buildEngagementSeries(
     [{ date: '30/12/25', views: 1 }, { date: '02/01/26', views: 1 }],
-    { period: '30d', granularity: 'daily', now: new Date(2026, 0, 5) },
+    { granularity: 'daily', span: 3, now: new Date(2026, 0, 5) },
   )
   assert.deepEqual(series.map(s => s.tick), ['30 dez/25', '02 jan/26'])
   assert.equal(series[0].fullDate, '30 de dezembro de 2025')
 })
 
-test('"Geral" only shows the current year', () => {
-  const now = new Date(2026, 11, 8)
-  const monthly = buildEngagementSeries(
-    [{ date: '2023-07', views: 9 }, { date: '2025-12', views: 4 }, { date: '2026-01', views: 0 }, { date: '2026-02', views: 2 }],
-    { period: 'all', granularity: 'monthly', now },
-  )
-  // jan/26 vazio fica de fora pelo corte dos vazios do começo
-  assert.deepEqual(monthly.map(s => s.tick), ['fev/26'])
+const NOW = new Date(2026, 11, 8, 12)
 
-  const weekly = buildEngagementSeries(
-    [{ date: '22/12/25', views: 1 }, { date: '29/12/25', views: 3 }, { date: '05/01/26', views: 2 }],
-    { period: 'all', granularity: 'weekly', now },
-  )
-  // a semana de 29/12 termina em janeiro, então entra
-  assert.deepEqual(weekly.map(s => s.date), ['29/12/25', '05/01/26'])
+test('Diário shows the current month (and 3/6 months when expanded)', () => {
+  const rows = [
+    { date: '28/10', views: 1 }, { date: '15/11', views: 2 }, { date: '01/12', views: 0 }, { date: '08/12', views: 4 },
+  ]
+  const month = buildEngagementSeries(rows, { granularity: 'daily', span: 1, now: NOW })
+  // o começo vazio do mês continua aparecendo: a janela é fixa
+  assert.deepEqual(month.map(s => s.tick), ['01 dez', '08 dez'])
+  const three = buildEngagementSeries(rows, { granularity: 'daily', span: 3, now: NOW })
+  assert.equal(three.length, 4)
+  assert.deepEqual(buildEngagementSeries([{ date: '01/12', views: 0 }], { granularity: 'daily', now: NOW }), [])
+})
 
-  // os outros períodos não são afetados
-  const short = buildEngagementSeries([{ date: '2025-12-30', views: 1 }], { period: '30d', granularity: 'daily', now })
-  assert.equal(short.length, 1)
+test('Semanal shows the last N weeks', () => {
+  const rows = Array.from({ length: 20 }, (_, i) => {
+    const d = new Date(2026, 6, 20 + 7 * i)
+    return { date: `${d.getDate()}/${d.getMonth() + 1}/26`, views: 1 }
+  })
+  assert.equal(buildEngagementSeries(rows, { granularity: 'weekly', span: 12, now: NOW }).length, 12)
+  assert.equal(buildEngagementSeries(rows, { granularity: 'weekly', span: 26, now: NOW }).length, 20)
+})
+
+test('Mensal shows jan–dez of the current year; more years or everything when expanded', () => {
+  const rows = [{ date: '2023-07', views: 9 }, { date: '2025-12', views: 4 }, { date: '2026-01', views: 0 }, { date: '2026-02', views: 2 }]
+  const year = buildEngagementSeries(rows, { granularity: 'monthly', span: 1, now: NOW })
+  assert.equal(year.length, 12)
+  assert.equal(year[0].tick, 'jan/26')
+  assert.equal(year[11].tick, 'dez/26')
+  assert.equal(year[11].future, true)
+  const two = buildEngagementSeries(rows, { granularity: 'monthly', span: 2, now: NOW })
+  assert.equal(two[0].tick, 'dez/25')
+  const all = buildEngagementSeries(rows, { granularity: 'monthly', span: 0, now: NOW })
+  assert.equal(all[0].tick, 'jul/23')
+})
+
+test('range label says which window is on screen', () => {
+  assert.equal(rangeLabel('daily', 1, NOW), 'Dezembro de 2026')
+  assert.equal(rangeLabel('daily', 3, NOW), 'Outubro a dezembro de 2026')
+  assert.equal(rangeLabel('weekly', 12, NOW), 'Últimas 12 semanas · 21 set a 8 dez')
+  assert.equal(rangeLabel('monthly', 1, NOW), 'Janeiro a dezembro de 2026')
+  assert.equal(rangeLabel('monthly', 3, NOW), '2024 a 2026')
+  assert.equal(rangeLabel('monthly', 0, NOW), 'Todo o histórico')
 })

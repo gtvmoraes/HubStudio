@@ -684,6 +684,35 @@
 }
 
 /* ─── Engagement chart (área + seletor de métrica) ─── */
+/* Janela mostrada + "Ampliar" */
+.eng-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: -4px 0 14px;
+}
+.eng-range__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+.eng-range__label svg { color: var(--color-primary); }
+.eng-range__zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+@media (max-width: 640px) {
+  .eng-range__zoom { width: 100%; }
+  .eng-range__zoom .chart-card__period { flex: 1; }
+}
 .eng-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
