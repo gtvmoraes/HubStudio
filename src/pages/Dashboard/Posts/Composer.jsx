@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { fitTo1080p } from '../../../utils/image'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   LuArrowLeft, LuSave, LuSend, LuCalendarClock, LuImage, LuRepeat,
@@ -604,7 +605,8 @@ const xhrUpload = (endpoint, formData, onProgress) =>
     for (const item of form.media) {
       if (item.file) {
         setFeedback(item.type === 'video' ? 'Enviando vídeo…' : 'Enviando mídia…')
-        urls.push(await uploadMedia(item.file))
+        const tiktokPhoto = form.networks.includes('tiktok') && form.typesByNetwork.tiktok === 'photo'
+        urls.push(await uploadMedia(item.type === 'image' && tiktokPhoto ? await fitTo1080p(item.file) : item.file))
       } else if (item.url && !item.url.startsWith('blob:')) {
         urls.push(item.url)
       }
@@ -904,7 +906,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
             setFeedback(imageItems.length > 1 ? 'Enviando imagens…' : 'Enviando imagem…')
             for (const item of imageItems) {
               const fd = new FormData()
-              fd.append('file', item.file)
+              fd.append('file', urlNetworks.includes('tiktok') ? await fitTo1080p(item.file) : item.file)
               const uploadRes = await authFetch('/posts/media', { method: 'POST', body: fd })
               if (!uploadRes.ok) throw new Error('Falha ao enviar imagem')
               urls.push((await uploadRes.json()).mediaUrl)
