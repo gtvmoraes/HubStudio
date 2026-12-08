@@ -79,8 +79,29 @@ test('axis labels follow the granularity and add the year only across years', ()
   assert.equal(formatTick(d, 'monthly'), 'dez/26')
   const series = buildEngagementSeries(
     [{ date: '30/12/25', views: 1 }, { date: '02/01/26', views: 1 }],
-    { period: 'all', granularity: 'daily' },
+    { period: '30d', granularity: 'daily', now: new Date(2026, 0, 5) },
   )
   assert.deepEqual(series.map(s => s.tick), ['30 dez/25', '02 jan/26'])
   assert.equal(series[0].fullDate, '30 de dezembro de 2025')
+})
+
+test('"Geral" only shows the current year', () => {
+  const now = new Date(2026, 11, 8)
+  const monthly = buildEngagementSeries(
+    [{ date: '2023-07', views: 9 }, { date: '2025-12', views: 4 }, { date: '2026-01', views: 0 }, { date: '2026-02', views: 2 }],
+    { period: 'all', granularity: 'monthly', now },
+  )
+  // jan/26 vazio fica de fora pelo corte dos vazios do começo
+  assert.deepEqual(monthly.map(s => s.tick), ['fev/26'])
+
+  const weekly = buildEngagementSeries(
+    [{ date: '22/12/25', views: 1 }, { date: '29/12/25', views: 3 }, { date: '05/01/26', views: 2 }],
+    { period: 'all', granularity: 'weekly', now },
+  )
+  // a semana de 29/12 termina em janeiro, então entra
+  assert.deepEqual(weekly.map(s => s.date), ['29/12/25', '05/01/26'])
+
+  // os outros períodos não são afetados
+  const short = buildEngagementSeries([{ date: '2025-12-30', views: 1 }], { period: '30d', granularity: 'daily', now })
+  assert.equal(short.length, 1)
 })

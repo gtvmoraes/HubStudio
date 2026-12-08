@@ -114,17 +114,37 @@ export function formatTooltipDate(date, granularity) {
 }
 
 /**
- * Série pronta pro gráfico: corta os buckets vazios do começo em "Geral" e
- * adiciona os rótulos formatados (`tick`, `fullDate`).
+ * "Geral" mostra só o ano corrente (de 1º de janeiro até hoje). Uma semana que
+ * começa no fim de dezembro e termina já em janeiro entra.
+ */
+export function inCurrentYear(date, granularity, now = new Date()) {
+  if (!date) return true // rótulo sem data conhecida: não dá pra julgar, mantém
+  const start = new Date(now.getFullYear(), 0, 1)
+  const end = granularity === 'weekly'
+    ? new Date(date.getFullYear(), date.getMonth(), date.getDate() + 6)
+    : date
+  return end >= start
+}
+
+/**
+ * Série pronta pro gráfico. Em "Geral": limita ao ano corrente e corta os
+ * buckets vazios do começo. Adiciona os rótulos formatados (`tick`, `fullDate`).
  */
 export function buildEngagementSeries(rows, { period, granularity, now = new Date() }) {
-  const list = period === 'all' ? trimLeadingEmpty(rows) : (Array.isArray(rows) ? rows : [])
-  const dates = resolveDates(list.map(d => parseBucketParts(d.date, granularity)), now)
-  const years = new Set(dates.filter(Boolean).map(d => d.getFullYear()))
+  const raw = Array.isArray(rows) ? rows : []
+  // O ano dos rótulos sem ano é deduzido com a série inteira, antes de cortar
+  const allDates = resolveDates(raw.map(d => parseBucketParts(d.date, granularity)), now)
+  let items = raw.map((row, i) => ({ row, date: allDates[i] }))
+  if (period === 'all') {
+    items = items.filter(it => inCurrentYear(it.date, granularity, now))
+    const first = items.findIndex(it => !isEmptyBucket(it.row))
+    items = first === -1 ? [] : items.slice(first)
+  }
+  const years = new Set(items.filter(it => it.date).map(it => it.date.getFullYear()))
   const multiYear = years.size > 1
-  return list.map((d, i) => ({
+  return items.map(({ row: d, date }) => ({
     ...d,
-    tick: dates[i] ? formatTick(dates[i], granularity, multiYear) : String(d.date ?? ''),
-    fullDate: dates[i] ? formatTooltipDate(dates[i], granularity) : String(d.date ?? ''),
+    tick: date ? formatTick(date, granularity, multiYear) : String(d.date ?? ''),
+    fullDate: date ? formatTooltipDate(date, granularity) : String(d.date ?? ''),
   }))
 }
