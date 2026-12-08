@@ -42,12 +42,8 @@ const onlySupported = (key) => (rows) => rows.filter(r => isSupportedNetwork(r?.
 export const getStats = (period = '30d', network = 'all', companyId = null) =>
   getJson(`/analytics/stats?period=${period}&network=${network}`, companyId)
 
-// Seguidores/inscritos somados das 3 redes com contagem rastreada hoje
-// (Instagram, TikTok, YouTube via AudienceFollowersService) — network=all soma
-// as conectadas, uma rede específica devolve só aquela (breakdown vira 1 item,
-// o card esconde a lista já que não há o que detalhar). 204 = nenhuma das 3
-// conectada, ou rede filtrada sem contagem (Facebook/LinkedIn) → null, e o
-// card mostra o estado vazio com CTA de conectar.
+// Seguidores/inscritos das redes conectadas. LinkedIn exige permissão de
+// analytics do perfil; 204 indica que a contagem não está disponível.
 export const getAudienceTotal = (period = '30d', network = 'all', companyId = null) =>
   getJson(`/analytics/followers?period=${period}&network=${network}`, companyId).then(data =>
     data && Array.isArray(data.breakdown) ? { ...data, breakdown: onlySupported('network')(data.breakdown) } : data)
@@ -93,7 +89,7 @@ export const getAudience = async (companyId = null) => {
 export const getAiInsights = (period = '30d', companyId = null) =>
   getArray(`/analytics/ai-insights?period=${period}`, companyId)
 
-// Força nova coleta de seguidores (Instagram/TikTok/YouTube/LinkedIn) ignorando
+// Força nova coleta de seguidores (Instagram/TikTok/YouTube/Facebook/LinkedIn) ignorando
 // o cache de 6h — contas coletadas há menos de 5 min são puladas pelo backend.
 export const refreshFollowers = async (companyId = null) => {
   const res = await authFetch(withCompany('/analytics/followers/refresh', companyId), { method: 'POST' })

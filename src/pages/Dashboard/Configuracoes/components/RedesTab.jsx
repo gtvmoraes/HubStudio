@@ -276,6 +276,18 @@ export default function RedesTab() {
                     <div><dt>Curtidas</dt><dd>{formatStat(likesCount)}</dd></div>
                   </dl>
                 )}
+                {(id === 'facebook' || id === 'linkedin') && status !== 'disconnected' && (followersCount != null || likesCount != null) && (
+                  <dl className="set-net-card__stats">
+                    {followersCount != null && <div><dt>Seguidores</dt><dd>{formatStat(followersCount)}</dd></div>}
+                    {id === 'linkedin' && likesCount != null && <div><dt>Reações</dt><dd>{formatStat(likesCount)}</dd></div>}
+                  </dl>
+                )}
+                {id === 'facebook' && status === 'connected' && followersCount == null && (
+                  <p className="set-net-card__description">Seguidores ainda indisponíveis para esta Página. Atualize o dashboard para tentar uma nova coleta.</p>
+                )}
+                {id === 'linkedin' && status === 'connected' && followersCount == null && (
+                  <p className="set-net-card__description">Seguidores e alcance exigem permissões da Community Management API do LinkedIn.</p>
+                )}
                 {status === 'connected' && missingScopes.length > 0 && (
                   <p className="set-net-card__description">Novas permissões disponíveis — reautorize para liberar estatísticas e vídeos.</p>
                 )}
