@@ -118,6 +118,9 @@ Ainda 100% mock:
   `TeamSwitcher` que substituiu. Traz atalhos de criar equipe e entrar por código.
 - `Toast` — notificações. `ToastProvider` monta a fila (`maxToasts`, default 4); `showToast({...})` pode ser
   chamado de qualquer lugar, sem hook, e `useToast()` dá acesso ao contexto. Tipos: success, error, warning, info.
+- `ReconnectBanner` — aviso no topo do dashboard (montado no `DashboardLayout`) quando alguma conta do contexto
+  ativo está com `status: 'expired'` (token vencido ou recusado pela rede, ex: senha trocada). Leva pra
+  Configurações → Redes; some nessa aba e pode ser dispensado até mudar o conjunto de contas expiradas.
 - `ProtectedRoute` — guarda das rotas do dashboard; redireciona quem não está autenticado.
 - `Navbar` e `Footer` — usados apenas na Landing.
 

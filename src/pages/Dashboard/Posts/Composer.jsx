@@ -273,7 +273,7 @@ export default function Composer() {
 
   // Dado o conjunto atual de redes, retorna o tipo mais compatível para uma nova rede candidata.
   // Prioriza manter a orientação da sessão atual.
-  const bestTypeForNetwork = (candidateId, networks, typesByNetwork) => {
+  const bestTypeForNetwork = (candidateId, networks, typesByNetwork, media = []) => {
     const meta = NETWORK_META[candidateId]
     if (!meta) return undefined
 
@@ -283,6 +283,16 @@ export default function Composer() {
     )
     // Verifica se a sessão é de imagem (algum tipo selecionado é image-only / não-vídeo)
     const sessionHasImageType = networks.some(n => !isVideoOnly(n, typesByNetwork[n]) && PLATFORM_IMAGE_TYPES[n]?.[typesByNetwork[n]] !== undefined)
+
+    // Sessão de imagem: usa o 1º formato que aceita imagem (Post/Feed), ignorando a
+    // orientação. Antes TikTok Foto (vertical) puxava Instagram/Facebook pra Reel —
+    // formatos só de vídeo — e essas redes eram descartadas ao publicar uma imagem.
+    // Mídia já enviada só com imagens também define a sessão como de imagem
+    const mediaIsImagesOnly = media.length > 0 && media.every(m => m.type === 'image')
+    if (sessionHasImageType || mediaIsImagesOnly) {
+      const imageType = meta.types.find(t => !isVideoOnly(candidateId, t.id))
+      if (imageType) return imageType.id
+    }
 
     // Prefere tipo com orientação já usada na sessão (vertical > horizontal > square)
     for (const orientation of ['vertical', 'horizontal', 'square']) {
@@ -363,7 +373,7 @@ export default function Composer() {
         return f
       }
 
-      const chosenType = bestTypeForNetwork(networkId, f.networks, f.typesByNetwork)
+      const chosenType = bestTypeForNetwork(networkId, f.networks, f.typesByNetwork, f.media)
       const defaultType = NETWORK_META[networkId]?.types[0]?.id
       if (chosenType && chosenType !== defaultType) {
         const label = NETWORK_META[networkId]?.label
@@ -495,6 +505,37 @@ export default function Composer() {
     const intersection = [...typeSets[0]].filter(t => typeSets.every(s => s.has(t)))
     return intersection.length > 0 ? intersection : null
   }, [form.networks, form.typesByNetwork])
+
+  // Subiu só imagem: redes num formato só de vídeo (TikTok Vídeo, Reel, Shorts...)
+  // passam pro formato de foto equivalente. Sem isso a foto era aceita no upload
+  // e essas redes eram descartadas ao publicar.
+  const handleMediaChange = (media) => {
+    const imagesOnly = media.length > 0 && media.every(m => m.type === 'image')
+    const types = { ...form.typesByNetwork }
+    const switched = []
+    const videoOnly = []
+    if (imagesOnly) {
+      for (const n of form.networks) {
+        if (!isVideoOnly(n, types[n])) continue
+        const imageType = NETWORK_META[n]?.types.find(t => !isVideoOnly(n, t.id))
+        if (imageType) {
+          types[n] = imageType.id
+          switched.push(`${NETWORK_META[n].label} → ${imageType.label}`)
+        } else {
+          videoOnly.push(NETWORK_META[n]?.label || n)
+        }
+      }
+    }
+    setForm(f => ({ ...f, media, typesByNetwork: { ...f.typesByNetwork, ...types } }))
+
+    const notes = []
+    if (switched.length > 0) notes.push(`Formato ajustado para foto: ${switched.join(', ')}.`)
+    if (videoOnly.length > 0) notes.push(`${videoOnly.join(', ')} só aceita vídeo — remova a rede ou envie um vídeo.`)
+    if (notes.length > 0) {
+      setFeedback(notes.join(' '))
+      setTimeout(() => setFeedback(''), 6000)
+    }
+  }
 
   const handleMediaRejected = (rejectedFiles) => {
     const names = rejectedFiles.map(f => f.name).join(', ')
@@ -716,6 +757,36 @@ const xhrUpload = (endpoint, formData, onProgress) =>
 
       const isoDate = effectiveDate.length === 16 ? effectiveDate + ':00' : effectiveDate
 
+      // Checagem antes de publicar qualquer coisa: cada fluxo abaixo só envia
+      // as redes que consegue atender, e o resto era descartado em silêncio
+      // (ex: YouTube/Facebook Reel sem vídeo, ou rede sem conta conectada) —
+      // o usuário via "Post enviado!" e o post saía só em parte das redes.
+      {
+        const connected = await getSocialAccounts(companyId)
+        const connectedNets = new Set(connected.map(a => (a.platform || '').toLowerCase()))
+        const label = n => NETWORK_META[n]?.label || n
+        const noAccount = form.networks.filter(n => !connectedNets.has(n))
+        const hasVideo = form.media.some(m => m.type === 'video' && m.file)
+        const noVideo = hasVideo ? [] : videoNetworks.filter(n => connectedNets.has(n))
+        const needsReconnect = form.networks.filter(n =>
+          connected.some(a => (a.platform || '').toLowerCase() === n && a.status === 'expired'))
+        const problems = []
+        if (needsReconnect.length > 0) {
+          problems.push(`o acesso expirou ou foi revogado: ${needsReconnect.map(label).join(', ')} (reconecte em Configurações > Redes)`)
+        }
+        if (noAccount.length > 0) {
+          problems.push(`sem conta conectada: ${noAccount.map(label).join(', ')} (conecte em Configurações > Redes)`)
+        }
+        if (noVideo.length > 0) {
+          problems.push(`o formato escolhido exige vídeo: ${noVideo.map(n => `${label(n)} (${form.typesByNetwork[n]})`).join(', ')}. Envie um vídeo ou troque o formato`)
+        }
+        if (problems.length > 0) {
+          setFeedback(`Nada foi publicado. Ajuste antes de enviar — ${problems.join('; ')}.`)
+          setLoading(false)
+          return
+        }
+      }
+
       // ── Fluxo de FOTOS (TikTok Photo) ──────────────────────────────
       if (tiktokPhotoSelected) {
         const imageItems = form.media.filter(m => m.type === 'image' && m.file)
@@ -760,8 +831,9 @@ const xhrUpload = (endpoint, formData, onProgress) =>
 
           notifyScheduled(!form.scheduledFor)
 
-          // Se também há vídeo para YouTube, continua; senão, sai
-          if (videoNetworks.length === 0) {
+          // Se também há vídeo ou redes por URL (Instagram/Facebook/LinkedIn), continua; senão, sai.
+          // Antes só olhava o vídeo e as redes por URL selecionadas junto eram descartadas.
+          if (videoNetworks.length === 0 && urlNetworks.length === 0) {
             setLoading(false)
             return
           }
@@ -932,12 +1004,28 @@ const xhrUpload = (endpoint, formData, onProgress) =>
             (n === 'linkedin' && urls.length > 1)
           )
           const singleNetworks = urlNetworks.filter(n => !multiNetworks.includes(n))
+          // Cada lote é um post próprio no backend: a falha de um não pode impedir
+          // o envio dos outros (antes a exceção do 1º lote abortava o resto).
+          const batches = [
+            ...multiNetworks.map(n => ({ networks: [n], content: contentFor([n]), mediaUrl: urls.join(',') })),
+            ...(singleNetworks.length > 0
+              ? [{ networks: singleNetworks, content: contentFor(singleNetworks), mediaUrl: urls[0] || null }]
+              : []),
+          ]
           let published = false
-          for (const n of multiNetworks) {
-            published = (await publishBatch([n], contentFor([n]), urls.join(','))) || published
+          const failures = []
+          for (const b of batches) {
+            try {
+              published = (await publishBatch(b.networks, b.content, b.mediaUrl)) || published
+            } catch (err) {
+              failures.push(`${b.networks.map(n => NETWORK_META[n]?.label || n).join(', ')}: ${err.message}`)
+            }
           }
-          if (singleNetworks.length > 0) {
-            published = (await publishBatch(singleNetworks, contentFor(singleNetworks), urls[0] || null)) || published
+
+          if (failures.length > 0) {
+            setFeedback(`${published ? 'Publicado em parte das redes. ' : ''}Falhou — ${failures.join('; ')}`)
+            setLoading(false)
+            return
           }
 
           if (!published) {
@@ -1428,7 +1516,7 @@ const xhrUpload = (endpoint, formData, onProgress) =>
               </p>
               <MediaUploader
                 media={form.media}
-                onChange={(media) => setForm(f => ({ ...f, media }))}
+                onChange={handleMediaChange}
                 allowedImageMimeTypes={allowedImageMimeTypes}
                 onRejected={allowedImageMimeTypes ? handleMediaRejected : null}
                 validateImage={validateImageAspect}

@@ -5,6 +5,7 @@ import SearchModal from '../../components/SearchModal/SearchModal'
 import ShortcutsModal from '../../components/ShortcutsModal/ShortcutsModal'
 import { TourProvider } from '../../components/Tour/TourProvider'
 import ImportAccountsModal from '../../pages/Dashboard/Equipes/components/ImportAccountsModal'
+import ReconnectBanner from '../../components/ReconnectBanner/ReconnectBanner'
 import LiveChatWidget from '../../pages/Dashboard/Suporte/components/LiveChatWidget'
 import useKeyboardShortcuts from '../../hooks/useKeyboardShortcuts'
 import { useTeam } from '../../contexts/TeamContext'
@@ -41,6 +42,7 @@ export default function DashboardLayout() {
         onOpenSearch={() => setShowSearch(true)}
       />
       <main className="dashboard-main">
+        <ReconnectBanner />
         <Outlet context={{ openSupportChat: () => setChatOpen(true) }} />
       </main>
 
