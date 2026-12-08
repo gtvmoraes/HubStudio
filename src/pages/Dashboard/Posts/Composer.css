@@ -1034,9 +1034,9 @@
 .submit-overlay__bar span {
   display: block;
   height: 100%;
-  border-radius: inherit;
   background: var(--color-primary-solid);
-  transition: width 0.25s ease;
+  transform-origin: left;
+  transition: transform 0.25s ease;
 }
 .submit-overlay__hint {
   margin-top: 16px;
@@ -1342,8 +1342,8 @@
 .composer__upload-fill {
   height: 100%;
   background: var(--color-primary-solid);
-  border-radius: 2px;
-  transition: width 0.2s ease;
+  transform-origin: left;
+  transition: transform 0.2s ease;
 }
 
 @media (max-width: 1100px) {

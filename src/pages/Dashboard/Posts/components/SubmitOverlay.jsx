@@ -84,7 +84,7 @@ export default function SubmitOverlay({
                 {step && <p className="submit-overlay__step">{step}</p>}
                 {showBar && (
                   <div className="submit-overlay__bar">
-                    <span style={{ width: `${progress}%` }} />
+                    <span style={{ transform: `scaleX(${progress / 100})` }} />
                   </div>
                 )}
                 <p className="submit-overlay__hint">Isso pode levar alguns instantes. Não feche esta página.</p>
