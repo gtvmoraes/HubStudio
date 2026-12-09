@@ -59,6 +59,10 @@ export function parseBucketParts(label, granularity) {
 
 const validParts = (p) => p && p.m >= 0 && p.m <= 11 && p.d >= 1 && p.d <= 31
 
+// O backend roda em UTC: depois das 21h (Brasília) o "hoje" dele já é amanhã.
+// Aceita até 1 dia à frente como presente, senão o último ponto ia pro ano passado.
+const latestAllowed = (now) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 23, 59, 59)
+
 /**
  * Completa o ano dos rótulos sem ano. A série termina no presente: o último
  * ponto fica no ano atual (ou no anterior, se cairia no futuro) e, andando pra
@@ -74,7 +78,7 @@ export function resolveDates(parts, now = new Date()) {
     if (y == null) {
       if (!next) {
         y = now.getFullYear()
-        if (new Date(y, p.m, p.d) > now) y -= 1
+        if (new Date(y, p.m, p.d) > latestAllowed(now)) y -= 1
       } else {
         y = next.getFullYear()
         if (p.m > next.getMonth() || (p.m === next.getMonth() && p.d > next.getDate())) y -= 1
@@ -142,7 +146,7 @@ export function buildEngagementSeries(rows, { granularity, span = DEFAULT_RANGE[
   const allDates = resolveDates(raw.map(d => parseBucketParts(d.date, granularity)), now)
   let items = raw
     .map((row, i) => ({ row, date: allDates[i] }))
-    .filter(it => !it.date || it.date <= now)
+    .filter(it => !it.date || it.date <= latestAllowed(now))
 
   if (granularity === 'daily') {
     const start = new Date(now.getFullYear(), now.getMonth() - (span - 1), 1)

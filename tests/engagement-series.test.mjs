@@ -116,3 +116,11 @@ test('range label says which window is on screen', () => {
   assert.equal(rangeLabel('monthly', 3, NOW), '2024 a 2026')
   assert.equal(rangeLabel('monthly', 0, NOW), 'Todo o histórico')
 })
+
+test('backend em UTC um dia à frente não joga a série pro ano anterior', () => {
+  const now = new Date(2026, 11, 8, 23, 22)
+  const rows = ['07/12', '08/12', '09/12'].map(date => ({ date, views: 5, followers: 839 }))
+  const series = buildEngagementSeries(rows, { granularity: 'daily', span: 1, now })
+  assert.equal(series.length, 3)
+  assert.equal(series[2].fullDate, '9 de dezembro de 2026')
+})
