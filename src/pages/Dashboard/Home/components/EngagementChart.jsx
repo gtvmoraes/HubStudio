@@ -83,7 +83,7 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
     : changeMetric ? changeKey : metricKey
   const metric = METRICS.find(m => m.key === metricKey)
   const seriesLabel = changeMetric
-    ? `Variação diária de ${metric.label.toLowerCase()}${network === 'tiktok' ? '' : ' no TikTok'}`
+    ? `Variação diária de ${metric.label.toLowerCase()}`
     : metric.label
 
   // Contexto que reconcilia o total (no card) com a escala do gráfico (por período)
