@@ -4,13 +4,14 @@ import {
   LuX, LuCheck, LuMessageSquare, LuCalendarClock,
   LuArrowLeft, LuZap,
 } from 'react-icons/lu'
-import { approvePost, rejectPost, buildBestTimeSlots, mediaFromUrls } from '../../../../services/posts'
+import { approvePost, rejectPost, buildBestTimeSlots, mediaFromUrls, STATUS_META, NETWORK_META } from '../../../../services/posts'
 import { getBestTimes } from '../../../../services/analytics'
 import { useTeam } from '../../../../contexts/TeamContext'
 import StatusBadge from './StatusBadge'
 import NetworkPills from './NetworkPills'
 import PhonePreview from './PhonePreview'
 import DateTimePicker from './DateTimePicker'
+import SubmitOverlay from './SubmitOverlay'
 import './ApprovalDrawer.css'
 
 // A data só serve se ainda estiver no futuro (o backend exige > agora + 1 min).
@@ -21,11 +22,13 @@ const isFuture = (iso) => Boolean(iso) && new Date(iso).getTime() > Date.now() +
  * Aprovar já agenda o post na data pedida pelo autor — se ela passou enquanto
  * o post esperava, o revisor escolhe outra data ou publica na hora.
  * Rejeitar exige um motivo, que fica salvo no post pro autor corrigir.
+ * Com readOnly, vira só a visualização do post (sem data, motivo nem ações).
  */
-export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
+export default function ApprovalDrawer({ post, isOpen, onClose, onAction, readOnly = false }) {
   const [reason, setReason] = useState('')
   const [newDate, setNewDate] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [sendingTitle, setSendingTitle] = useState(null)   // loading central ao aprovar (agendar/publicar)
   const [error, setError] = useState('')
   const { activeContext } = useTeam()
   const companyId = activeContext.personal ? null : activeContext.id
@@ -33,11 +36,11 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
   // Melhores horários reais (últimos 30 dias). Sem dado, o seletor não sugere nada.
   const [bestTimeRows, setBestTimeRows] = useState([])
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || readOnly) return
     let alive = true
     getBestTimes('30d', 'all', companyId).then(rows => { if (alive) setBestTimeRows(rows) })
     return () => { alive = false }
-  }, [isOpen, companyId])
+  }, [isOpen, readOnly, companyId])
   const bestTimeSlots = useMemo(() => buildBestTimeSlots(bestTimeRows), [bestTimeRows])
 
   useEffect(() => {
@@ -77,6 +80,7 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
       return
     }
     setSubmitting(true)
+    if (decision === 'approve') setSendingTitle(options.publishNow ? 'Publicando o post' : 'Agendando o post')
     try {
       if (decision === 'reject') {
         await rejectPost(post.id, reason.trim())
@@ -92,10 +96,13 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
       setError(err.message)
     } finally {
       setSubmitting(false)
+      setSendingTitle(null)
     }
   }
 
   return (
+    <>
+    <SubmitOverlay phase={sendingTitle ? 'sending' : null} title={sendingTitle} onClose={() => {}} />
     <AnimatePresence>
       {isOpen && (
         <div className="approval-root">
@@ -127,7 +134,7 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
                 <LuArrowLeft size={18} />
               </button>
               <div className="approval__title">
-                <h2>Revisar publicação</h2>
+                <h2>{readOnly ? 'Publicação' : 'Revisar publicação'}</h2>
                 <StatusBadge status={post.status} />
               </div>
               <button
@@ -162,8 +169,12 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
                 <div className="approval__info">
                   <span>
                     <LuCalendarClock size={13} />
-                    {post.scheduledFor
-                      ? `Quer publicar em ${new Date(post.scheduledFor).toLocaleString('pt-BR', {
+                    {readOnly && post.publishedAt
+                      ? `Publicado em ${new Date(post.publishedAt).toLocaleString('pt-BR', {
+                          day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+                        })}`
+                      : post.scheduledFor
+                      ? `${readOnly ? 'Agendado para' : 'Quer publicar em'} ${new Date(post.scheduledFor).toLocaleString('pt-BR', {
                           day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
                         })}`
                       : 'Sem data agendada'}
@@ -189,6 +200,31 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
                 />
               </div>
 
+              {/* Visualização: resultado por rede e motivo de rejeição */}
+              {readOnly && post.platforms?.length > 0 && (
+                <div className="approval__networks">
+                  <span className="approval__label">Status por rede</span>
+                  <ul className="post-row__platform-results">
+                    {post.platforms.map(pl => (
+                      <li key={pl.postPlatformId || pl.platform}>
+                        <strong>{NETWORK_META[pl.platform]?.label || pl.platform}:</strong>{' '}
+                        {STATUS_META[pl.status]?.label || pl.status}
+                        {pl.errorMessage && <span> — {pl.errorMessage}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {readOnly && post.status === 'rejected' && post.rejectionReason && (
+                <div className="approval__comments">
+                  <span className="approval__label">
+                    <LuMessageSquare size={14} /> {post.reviewedByName ? `${post.reviewedByName} pediu alterações` : 'Motivo da rejeição'}
+                  </span>
+                  <p className="approval__no-comments">{post.rejectionReason}</p>
+                </div>
+              )}
+
+              {!readOnly && (<>
               {/* Data — se passou, o revisor escolhe outra (ou publica agora no rodapé) */}
               <div className="approval__reschedule">
                 <span className="approval__label">
@@ -225,10 +261,11 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
               </div>
 
               {error && <p className="approval__error" role="alert">{error}</p>}
+              </>)}
             </div>
 
             {/* Footer com ações */}
-            <div className="approval__footer">
+            {!readOnly && <div className="approval__footer">
               <button
                 type="button"
                 className="approval__btn approval__btn--danger"
@@ -255,10 +292,11 @@ export default function ApprovalDrawer({ post, isOpen, onClose, onAction }) {
               >
                 <LuCheck size={15} /> Aprovar e agendar
               </button>
-            </div>
+            </div>}
           </motion.aside>
         </div>
       )}
     </AnimatePresence>
+    </>
   )
 }

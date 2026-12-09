@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LuCheck, LuTriangleAlert, LuArrowRight } from 'react-icons/lu'
+import './SubmitOverlay.css'
 
 /**
  * Tela por cima do Composer enquanto o post é publicado/agendado.

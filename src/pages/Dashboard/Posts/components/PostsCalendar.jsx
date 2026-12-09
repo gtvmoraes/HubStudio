@@ -13,7 +13,7 @@ const WEEKDAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábad
  * dos seus dias. Clicar num chip leva pra edição. Clicar num dia abre o composer
  * pré-selecionando aquele dia.
  */
-export default function PostsCalendar({ posts, onReview }) {
+export default function PostsCalendar({ posts, onOpen }) {
   const { can } = useTeam()
   const navigate = useNavigate()
   const today = new Date()
@@ -79,8 +79,7 @@ export default function PostsCalendar({ posts, onReview }) {
 
   const handlePostClick = (post, e) => {
     e.stopPropagation()
-    if (post.status === 'pending' && onReview) onReview(post)
-    else navigate(`/dashboard/posts/${post.id}/editar`)
+    onOpen(post)
   }
 
   const handleDayClick = (day) => {

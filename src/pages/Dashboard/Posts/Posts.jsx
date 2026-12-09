@@ -53,6 +53,7 @@ export default function Posts() {
   const [period, setPeriod] = useState('all')
   const [view, setView] = useState('list')          // 'list' | 'calendar'
   const [reviewingPost, setReviewingPost] = useState(null)
+  const [viewingId, setViewingId] = useState(null)   // id, não o objeto: acompanha o refresh de 15s
   const [selectedIds, setSelectedIds] = useState([])  // bulk select
   const [retryingIds, setRetryingIds] = useState([])
 
@@ -83,6 +84,16 @@ export default function Posts() {
     canReview:   post.status === 'pending' && can('approve') && !isAuthor(post),
     canRetry:    ['failed', 'partial'].includes(post.status) && can('scheduleDirectly') && !retryingIds.includes(post.id),
   })
+  // Clique no post: quem revisa abre a revisão; o autor de rascunho/rejeitado edita;
+  // o resto abre a visualização (mesmo drawer, só leitura).
+  const openPost = (post) => {
+    const perms = permsFor(post)
+    if (perms.canReview) setReviewingPost(post)
+    else if (perms.canEdit) navigate(`/dashboard/posts/${post.id}/editar`)
+    else setViewingId(post.id)
+  }
+  const viewingPost = posts.find(p => p.id === viewingId) || null
+
   const submitLabel = can('scheduleDirectly') ? 'Agendar' : 'Enviar pra aprovação'
 
   const notifyError = (err) => showToast({ type: 'error', title: 'Não foi possível concluir', message: err.message })
@@ -252,7 +263,7 @@ export default function Posts() {
       {view === 'calendar' ? (
         <PostsCalendar
           posts={filtered}
-          onReview={(post) => permsFor(post).canReview && setReviewingPost(post)}
+          onOpen={openPost}
         />
       ) : (
         <div className="posts-page__list">
@@ -288,6 +299,7 @@ export default function Posts() {
                   submitLabel={submitLabel}
                   onAction={handleAction}
                   onReview={permsFor(post).canReview ? () => setReviewingPost(post) : null}
+                  onOpen={() => openPost(post)}
                   selected={selectedIds.includes(post.id)}
                   onToggleSelect={() => toggleSelect(post.id)}
                 />
@@ -298,9 +310,10 @@ export default function Posts() {
       )}
 
       <ApprovalDrawer
-        post={reviewingPost}
-        isOpen={Boolean(reviewingPost)}
-        onClose={() => setReviewingPost(null)}
+        post={reviewingPost || viewingPost}
+        readOnly={!reviewingPost}
+        isOpen={Boolean(reviewingPost || viewingPost)}
+        onClose={() => { setReviewingPost(null); setViewingId(null) }}
         onAction={handleApprovalDecision}
       />
 
