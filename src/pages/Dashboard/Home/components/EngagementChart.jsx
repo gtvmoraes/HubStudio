@@ -31,8 +31,9 @@ const fmtExact = (n) => formatNumber(Math.round(Number(n) || 0))
 
 const PERIOD_WORD = { daily: 'dia', weekly: 'semana', monthly: 'mês' }
 
-function MetricTooltip({ active, payload, color, metricLabel }) {
+function MetricTooltip({ active, payload, color, metricLabel, deltaKey }) {
   if (!active || !payload?.length) return null
+  const delta = deltaKey ? payload[0].payload[deltaKey] : null
   return (
     <div className="eng-tooltip">
       <span className="eng-tooltip__date">{payload[0].payload.fullDate}</span>
@@ -40,6 +41,11 @@ function MetricTooltip({ active, payload, color, metricLabel }) {
         <span className="eng-tooltip__dot" style={{ background: color }} />
         {metricLabel}: <strong>{payload[0].value == null ? 'Sem dados' : payload[0].value.toLocaleString('pt-BR')}</strong>
       </span>
+      {delta != null && (
+        <span className="eng-tooltip__date">
+          {delta > 0 ? '+' : delta < 0 ? '−' : '±'}{Math.abs(delta).toLocaleString('pt-BR')} em relação ao ponto anterior
+        </span>
+      )}
     </div>
   )
 }
@@ -52,7 +58,17 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
   const [spans, setSpans] = useState(DEFAULT_RANGE)
   const span = spans[granularity] ?? DEFAULT_RANGE[granularity]
   const data = useMemo(
-    () => (isLoading ? undefined : buildEngagementSeries(rawData, { granularity, span })),
+    () => {
+      if (isLoading) return undefined
+      // Seguidores como cotação: cada ponto é o total do momento, e o tooltip
+      // mostra quanto ganhou/perdeu desde o ponto anterior com coleta
+      let prev = null
+      return buildEngagementSeries(rawData, { granularity, span }).map(d => {
+        const followersDelta = d.followers != null && prev != null ? d.followers - prev : null
+        if (d.followers != null) prev = d.followers
+        return { ...d, followersDelta }
+      })
+    },
     [rawData, isLoading, granularity, span]
   )
   const isEmpty = !data || data.length === 0
@@ -75,7 +91,7 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
   }, [data, followerPoints])
 
   const dailyChanges = granularity === 'daily' && (network === 'tiktok' || data?.[0]?.dailyActivity === true)
-  const changeMetric = dailyChanges && ['views', 'likes', 'followers'].includes(metricKey)
+  const changeMetric = dailyChanges && ['views', 'likes'].includes(metricKey)
   const changeKey = `${metricKey}Change`
   const measuredPoints = changeMetric ? data?.filter(d => d[changeKey] != null).length ?? 0 : 0
   const showPostLikes = changeMetric && metricKey === 'likes' && measuredPoints === 0 && totals.likes > 0
@@ -246,11 +262,11 @@ export default function EngagementChart({ data: rawData, network, overviewLikes,
             />
             <Tooltip
               filterNull={!changeMetric}
-              content={<MetricTooltip color={metric.color} metricLabel={showPostLikes ? 'Curtidas acumuladas dos posts' : seriesLabel} />}
+              content={<MetricTooltip color={metric.color} metricLabel={showPostLikes ? 'Curtidas acumuladas dos posts' : seriesLabel} deltaKey={metric.level ? 'followersDelta' : null} />}
               cursor={{ stroke: metric.color, strokeWidth: 1, strokeDasharray: '4 4' }}
             />
             <Area
-              type={changeMetric || metricKey === 'publications' ? 'linear' : 'monotone'}
+              type={changeMetric || metric.level || metricKey === 'publications' ? 'linear' : 'monotone'}
               dataKey={seriesKey}
               // No modo de reserva só os pontos aparecem, e o Recharts só desenha os
               // pontos quando a animação da área termina: sem animação eles nunca somem
